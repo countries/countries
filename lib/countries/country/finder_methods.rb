@@ -19,23 +19,16 @@ module ISO3166
       search(query)
     end
 
-    # :reek:NestedIterators
     def find_all_by(attribute, val)
       attributes, lookup_value = parse_attributes(attribute, val)
+      found = select_by_value(attributes) { |value| lookup_value === cached(value) { parse_value(value) } }
+      return found unless found.empty? && attribute.to_s == 'any_name' && lookup_value.is_a?(String)
 
-      ISO3166::Data.cache.select do |_k, value|
-        country = Country.cached_instance(value)
-        attributes.any? do |attr|
-          attr_value = value[attr] || country.send(attr)
-          if attr_value.is_a?(Array)
-            attr_value.any? do |v|
-              v && lookup_value === cached(v) { parse_value(v) }
-            end
-          else
-            attr_value && lookup_value === cached(attr_value) { parse_value(attr_value) }
-          end
-        end
-      end
+      folded_value = NameFolding.fold_punctuation(val)
+      # A name of only punctuation folds to "" too, so a search term that folds to "" would match it.
+      return found if folded_value.empty?
+
+      select_by_value(attributes) { |value| folded_value == cached_punctuation_fold(value) }
     end
 
     # :reek:FeatureEnvy
@@ -66,6 +59,30 @@ module ISO3166
       find_all_by(attribute.downcase, value).map do |country|
         obj ? new(country.last) : country
       end
+    end
+
+    # :reek:NestedIterators
+    # :reek:UtilityFunction
+    def select_by_value(attributes)
+      ISO3166::Data.cache.select do |_k, value|
+        country = Country.cached_instance(value)
+        attributes.any? do |attr|
+          attr_value = value[attr] || country.send(attr)
+          if attr_value.is_a?(Array)
+            attr_value.any? do |v|
+              v && yield(v)
+            end
+          else
+            attr_value && yield(attr_value)
+          end
+        end
+      end
+    end
+
+    # Caches the way `cached` does, so pass it a value from the data, never a search term.
+    def cached_punctuation_fold(value)
+      @_punctuation_folds_cache ||= {}
+      @_punctuation_folds_cache[value] ||= NameFolding.fold_punctuation(value)
     end
 
     def parse_attributes(attribute, val)

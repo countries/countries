@@ -9,7 +9,15 @@ module ISO3166
         subdivision_str == key || value.match?(subdivision_str)
       end.values
 
-      matched_subdivisions.min_by { |subdivision| subdivision_types.index(subdivision.type) }
+      first_by_type(matched_subdivisions)
+    end
+
+    # @param subdivision_str [String] A subdivision name or code to search for. Search includes translated and unofficial subdivision names, and ignores the case, accents, and punctuation of a name.
+    # @return [Subdivision, nil] The subdivision `find_subdivision_by_name` finds. Failing that, a subdivision whose name or translated name matches when case and accents are ignored, then one whose unofficial name does. Failing those, the same two steps again with punctuation ignored too. A tie goes to the type that comes first in `subdivision_types`.
+    def find_subdivision_by_any_name(subdivision_str)
+      find_subdivision_by_name(subdivision_str) ||
+        find_subdivision_by_folded_name(subdivision_str, NameFolding.method(:fold)) ||
+        find_subdivision_by_folded_name(subdivision_str, NameFolding.method(:fold_punctuation))
     end
 
     def subdivision_for_string?(subdivision_str)
@@ -68,6 +76,30 @@ module ISO3166
     end
 
     private
+
+    # @return [Subdivision, nil] The subdivision whose type comes first in `subdivision_types`, so "Washington" finds the US state rather than the district.
+    def first_by_type(matched_subdivisions)
+      matched_subdivisions.min_by { |subdivision| subdivision_types.index(subdivision.type) }
+    end
+
+    # @param fold [Method] A {NameFolding} method, which folds both the search term and each name.
+    def find_subdivision_by_folded_name(subdivision_str, fold)
+      folded_str = fold.call(subdivision_str)
+      # A missing name folds to "" too, so a search term that folds to "" would match it.
+      return if folded_str.empty?
+
+      first_named(folded_str, fold) { |subdivision| [subdivision.name, *subdivision.translations.values] } ||
+        first_named(folded_str, fold) { |subdivision| Array(subdivision.unofficial_names) }
+    end
+
+    # @yieldparam subdivision [Subdivision]
+    # @yieldreturn [Array<String, nil>] The names of the subdivision to compare with `folded_str`.
+    # :reek:NestedIterators
+    def first_named(folded_str, fold)
+      first_by_type(subdivisions.values.select do |subdivision|
+        yield(subdivision).any? { |name| fold.call(name) == folded_str }
+      end)
+    end
 
     # :reek:UtilityFunction
     def humanize_string(str)
