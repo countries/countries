@@ -1532,6 +1532,92 @@ describe ISO3166::Country do
     end
   end
 
+  describe 'find_subdivision_by_any_name' do
+    let(:united_states) { ISO3166::Country.new('US') }
+    let(:canada) { ISO3166::Country.new('CA') }
+
+    before do
+      ISO3166.configuration.locales = %i[af en]
+      ISO3166::Data.reset
+    end
+
+    it 'should find a subdivision using the code, the official name, or a translated name' do
+      expect(united_states.find_subdivision_by_any_name('IL').code).to eq 'IL'
+      expect(united_states.find_subdivision_by_any_name('Illinois').code).to eq 'IL'
+      expect(ISO3166::Country.new('IT').find_subdivision_by_any_name('Naples').code).to eq 'NA'
+    end
+
+    it 'should ignore case and accents' do
+      expect(united_states.find_subdivision_by_any_name('illinois').code).to eq 'IL'
+      expect(ISO3166::Country.new('ES').find_subdivision_by_any_name('Andalucia').code).to eq 'AN'
+      expect(canada.find_subdivision_by_any_name('Québec').code).to eq 'QC'
+    end
+
+    it 'should ignore case and accents in a translated name' do
+      italy = ISO3166::Country.new('IT')
+      expect(italy.find_subdivision_by_any_name('tuscany').code).to eq '52'
+      expect(italy.find_subdivision_by_any_name('Ligurie').code).to eq '42'
+    end
+
+    it 'should find a subdivision using an unofficial name' do
+      expect(canada.find_subdivision_by_any_name('Yukon Territory').code).to eq 'YT'
+      expect(canada.find_subdivision_by_any_name('colombie-britannique').code).to eq 'BC'
+      expect(ISO3166::Country.new('KR').find_subdivision_by_any_name("Gang'weondo [Kang-won-do]").code).to eq '42'
+      expect(ISO3166::Country.new('ES').find_subdivision_by_any_name('Logrono').code).to eq 'LO'
+    end
+
+    it 'should return what find_subdivision_by_name finds when ignoring case and accents would find another subdivision' do
+      azerbaijan = ISO3166::Country.new('AZ')
+      expect(azerbaijan.find_subdivision_by_any_name('Lankaran').code).to eq 'LA'
+      expect(azerbaijan.find_subdivision_by_any_name('lankaran').code).to eq 'LAN'
+    end
+
+    it 'should prefer an official or translated name to an unofficial name' do
+      expect(ISO3166::Country.new('ES').find_subdivision_by_any_name('la rioja').code).to eq 'RI'
+    end
+
+    it 'should prioritize state over district' do
+      expect(united_states.find_subdivision_by_any_name('washington').code).to eq 'WA'
+    end
+
+    it 'should return nil when no name matches' do
+      expect(united_states.find_subdivision_by_any_name('Atlantis')).to be_nil
+      expect(united_states.find_subdivision_by_any_name(nil)).to be_nil
+    end
+
+    context 'with custom subdivision data' do
+      let(:testland) { ISO3166::Country.new('XY') }
+
+      before do
+        ISO3166::Data.register(
+          alpha2: 'XY',
+          iso_short_name: 'Testland',
+          subdivisions: {
+            'AA' => { code: 'AA', name: 'Gamma', type: 'region', translations: { en: nil }, unofficial_names: 'Gamma-Land' },
+            'BB' => { code: 'BB', name: 'Delta', type: 'district', translations: {}, unofficial_names: ['Old Town'] },
+            'CC' => { code: 'CC', name: 'Epsilon', type: 'region', translations: {}, unofficial_names: ['Old Town'] }
+          }
+        )
+      end
+
+      after do
+        ISO3166::Data.unregister('XY')
+      end
+
+      it 'should accept unofficial names given as a single string' do
+        expect(testland.find_subdivision_by_any_name('gamma-land').code).to eq 'AA'
+      end
+
+      it 'should prioritize by type among unofficial names' do
+        expect(testland.find_subdivision_by_any_name('old town').code).to eq 'CC'
+      end
+
+      it 'should not match a missing name with an empty search term' do
+        expect(testland.find_subdivision_by_any_name('')).to be_nil
+      end
+    end
+  end
+
   describe 'collect_countries_with' do
     let(:italy) { ISO3166::Country.new('IT') }
     let(:vatican) { ISO3166::Country.new('VA') }

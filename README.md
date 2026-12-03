@@ -151,6 +151,15 @@ c.subdivisions['NY'].code_with_translations #=> {"NY"=>{"en"=>"New York"}, ...}
  => {"latitude"=>43.771389, "longitude"=>11.254167, ... }
 ```
 
+`#find_subdivision_by_any_name` Find a country's state as `#find_subdivision_by_name` does, or, when that finds nothing, by its name or translation ignoring case and accents, then by its unofficial names
+
+```ruby
+> ISO3166::Country.new("CA").find_subdivision_by_any_name("québec").code
+ => "QC"
+> ISO3166::Country.new("CA").find_subdivision_by_any_name("Yukon Territory").code
+ => "YT"
+```
+
 ### Location
 
 ```ruby
