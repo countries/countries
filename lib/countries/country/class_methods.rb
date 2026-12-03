@@ -95,7 +95,7 @@ module ISO3166
       if string.is_a?(Regexp)
         Regexp.new(Unaccent.unaccent(string.source), 'i')
       else
-        Unaccent.unaccent(string.to_s).downcase
+        NameFolding.fold(string)
       end
     end
 
