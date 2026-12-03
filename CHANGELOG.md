@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Philippines: add Maguindanao del Norte (MGN) and Maguindanao del Sur (MGS), and rename Compostela Valley (COM) to Davao de Oro
 * Add the four Indonesian provinces created in 2022: Papua Barat Daya (PD), Papua Pegunungan (PE), Papua Selatan (PS) and Papua Tengah (PT)
 * Add `Country#find_subdivision_by_any_name`, the subdivision counterpart of `find_country_by_any_name`. It returns what `find_subdivision_by_name` finds. When that finds nothing, it compares names and translations ignoring case and accents, and then `unofficial_names`, so it finds KR-42 by its former names.
+* `find_subdivision_by_any_name` and the country `any_name` finders, such as `find_country_by_any_name`, ignore punctuation when they find nothing without it, so `Côte d’Ivoire` with a curly apostrophe, `Timor Leste`, and `terre neuve` find CI, TL, and CA-NL. A lookup that finds a country or subdivision without ignoring punctuation keeps its answer.
 
 ## [8.1.0](https://github.com/countries/countries/releases/tag/v8.1.0') (2026/01/02 09:14 +00:00)
 

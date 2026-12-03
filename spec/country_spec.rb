@@ -1024,6 +1024,101 @@ describe ISO3166::Country do
           expect(uk.alpha2).to eq('GB')
         end
       end
+
+      context 'when the search term differs from a name only in punctuation' do
+        it 'should find the country' do
+          expect(ISO3166::Country.find_country_by_any_name('Côte d’Ivoire').alpha2).to eq('CI')
+          expect(ISO3166::Country.find_country_by_any_name('Timor Leste').alpha2).to eq('TL')
+          expect(ISO3166::Country.find_country_by_any_name("Timor\tLeste").alpha2).to eq('TL')
+          expect(ISO3166::Country.find_country_by_any_name('Korea,Republic of').alpha2).to eq('KR')
+          expect(ISO3166::Country.find_country_by_any_name('Cote d`Ivoire').alpha2).to eq('CI')
+        end
+
+        it 'should find the country for a symbol' do
+          expect(ISO3166::Country.find_country_by_any_name(:'Timor Leste').alpha2).to eq('TL')
+        end
+
+        it 'should ignore punctuation in find_by_any_name, find_all_by, and find_all_countries_by_any_name' do
+          expect(ISO3166::Country.find_by_any_name('Timor Leste').first).to eq('TL')
+          expect(ISO3166::Country.find_all_by(:any_name, 'Timor Leste').keys).to eq(%w[TL])
+          expect(ISO3166::Country.find_all_countries_by_any_name('Timor Leste').map(&:alpha2)).to eq(%w[TL])
+        end
+
+        it 'should read punctuation as a word break' do
+          expect(ISO3166::Country.find_country_by_any_name('TimorLeste')).to be_nil
+        end
+
+        it 'should not ignore punctuation for iso_short_name' do
+          expect(ISO3166::Country.find_country_by_iso_short_name('Timor Leste')).to be_nil
+        end
+
+        it 'should return nil for a search term with non-ASCII characters in another encoding' do
+          expect(ISO3166::Country.find_country_by_any_name('Côte d’Ivoire'.b)).to be_nil
+          expect(ISO3166::Country.find_country_by_any_name("Côte d'Ivoire".encode('ISO-8859-1'))).to be_nil
+        end
+      end
+
+      context 'when a translated name differs from the search term only in punctuation' do
+        before do
+          ISO3166.configure do |config|
+            config.locales = [:fr]
+          end
+        end
+
+        it 'should find the country' do
+          expect(ISO3166::Country.find_country_by_any_name('Bosnie Herzegovine').alpha2).to eq('BA')
+        end
+      end
+
+      context 'when one name matches and another only ignoring punctuation' do
+        before do
+          ISO3166::Data.register(alpha2: 'XA', iso_short_name: 'Foo-Bar')
+          ISO3166::Data.register(alpha2: 'XB', iso_short_name: 'Bazland', unofficial_names: ['Foo Bar'])
+        end
+
+        after do
+          ISO3166::Data.unregister('XA')
+          ISO3166::Data.unregister('XB')
+        end
+
+        it 'should find the country whose name matches' do
+          expect(ISO3166::Country.find_country_by_any_name('Foo-Bar').alpha2).to eq('XA')
+          expect(ISO3166::Country.find_all_countries_by_any_name('Foo-Bar').map(&:alpha2)).to eq(%w[XA])
+        end
+
+        it 'should find every country whose name matches ignoring punctuation when none matches without' do
+          expect(ISO3166::Country.find_all_countries_by_any_name("foo\u2013bar").map(&:alpha2)).to match_array(%w[XA XB])
+        end
+      end
+
+      context 'when a name has parentheses with no spaces around them' do
+        before do
+          ISO3166::Data.register(alpha2: 'XD', iso_short_name: 'Foo(Bar)Baz')
+        end
+
+        after do
+          ISO3166::Data.unregister('XD')
+        end
+
+        it 'should read each parenthesis as a word break' do
+          expect(ISO3166::Country.find_country_by_any_name('Foo Bar Baz').alpha2).to eq('XD')
+        end
+      end
+
+      context 'when a name is only punctuation' do
+        before do
+          ISO3166::Data.register(alpha2: 'XC', iso_short_name: 'Dashland', unofficial_names: ['-'])
+        end
+
+        after do
+          ISO3166::Data.unregister('XC')
+        end
+
+        it 'should not match it with a search term of only punctuation or spaces' do
+          expect(ISO3166::Country.find_country_by_any_name(' ')).to be_nil
+          expect(ISO3166::Country.find_country_by_any_name("'")).to be_nil
+        end
+      end
     end
 
     context 'sanity check for #771' do
@@ -1585,6 +1680,16 @@ describe ISO3166::Country do
       expect(united_states.find_subdivision_by_any_name(nil)).to be_nil
     end
 
+    it 'should ignore punctuation' do
+      expect(canada.find_subdivision_by_any_name('terre neuve').code).to eq 'NL'
+      expect(canada.find_subdivision_by_any_name('Colombie Britannique').code).to eq 'BC'
+      expect(canada.find_subdivision_by_any_name('Brits Columbie').code).to eq 'BC'
+    end
+
+    it 'should return nil for a search term with non-ASCII characters in another encoding' do
+      expect(canada.find_subdivision_by_any_name('Québec'.encode('ISO-8859-1'))).to be_nil
+    end
+
     context 'with custom subdivision data' do
       let(:testland) { ISO3166::Country.new('XY') }
 
@@ -1610,10 +1715,49 @@ describe ISO3166::Country do
 
       it 'should prioritize by type among unofficial names' do
         expect(testland.find_subdivision_by_any_name('old town').code).to eq 'CC'
+        expect(testland.find_subdivision_by_any_name('old-town').code).to eq 'CC'
       end
 
       it 'should not match a missing name with an empty search term' do
         expect(testland.find_subdivision_by_any_name('')).to be_nil
+      end
+
+      it 'should not match a missing name with a search term of only punctuation' do
+        expect(testland.find_subdivision_by_any_name('-')).to be_nil
+      end
+    end
+
+    context 'when names differ only in punctuation' do
+      let(:testland) { ISO3166::Country.new('XX') }
+
+      before do
+        ISO3166::Data.register(
+          alpha2: 'XX',
+          iso_short_name: 'Testland',
+          subdivisions: {
+            'AA' => { code: 'AA', name: 'Le Port', type: 'district', translations: {} },
+            'BB' => { code: 'BB', name: 'Saint-Denis', type: 'region', translations: {} },
+            'CC' => { code: 'CC', name: 'Saint-Pierre', type: 'district', translations: {}, unofficial_names: ['Saint.Denis'] },
+            'DD' => { code: 'DD', name: 'Saint Denis', type: 'district', translations: {} },
+            'EE' => { code: 'EE', name: 'Saint-Paul', type: 'region', translations: {}, unofficial_names: ['Le-Port'] }
+          }
+        )
+      end
+
+      after do
+        ISO3166::Data.unregister('XX')
+      end
+
+      it 'should prefer a name that matches ignoring case and accents' do
+        expect(testland.find_subdivision_by_any_name('SAINT-DENIS').code).to eq 'BB'
+      end
+
+      it 'should prefer an unofficial name that matches ignoring case and accents' do
+        expect(testland.find_subdivision_by_any_name('LE-PORT').code).to eq 'EE'
+      end
+
+      it 'should prefer a name to an unofficial name, then prioritize by type' do
+        expect(testland.find_subdivision_by_any_name("saint\u2013denis").code).to eq 'DD'
       end
     end
   end

@@ -78,6 +78,7 @@ c    = ISO3166::Country.find_country_by_alpha2("FR")
 
 For a list of available attributes please see `ISO3166::DEFAULT_COUNTRY_HASH`.
 Note: searches are *case insensitive and ignore accents*.
+When `any_name` finds nothing for a search term that isn't a Regexp, it searches again ignoring punctuation, so `find_country_by_any_name('Côte d’Ivoire')`, typed with a curly apostrophe, and `find_country_by_any_name('Timor Leste')` find CI and TL.
 
 _Please note that `find_by_name`, `find_by_names`, `find_*_by_name` and `find_*_by_names`  methods were removed in 5.0. See [UPGRADE.md](../master/UPGRADE.md) for more information_
 
@@ -151,13 +152,15 @@ c.subdivisions['NY'].code_with_translations #=> {"NY"=>{"en"=>"New York"}, ...}
  => {"latitude"=>43.771389, "longitude"=>11.254167, ... }
 ```
 
-`#find_subdivision_by_any_name` Find a country's state as `#find_subdivision_by_name` does, or, when that finds nothing, by its name or translation ignoring case and accents, then by its unofficial names
+`#find_subdivision_by_any_name` Find a country's state as `#find_subdivision_by_name` does, or, when that finds nothing, by its name or translation ignoring case and accents, then by its unofficial names, and then by both again ignoring punctuation too
 
 ```ruby
 > ISO3166::Country.new("CA").find_subdivision_by_any_name("québec").code
  => "QC"
 > ISO3166::Country.new("CA").find_subdivision_by_any_name("Yukon Territory").code
  => "YT"
+> ISO3166::Country.new("CA").find_subdivision_by_any_name("terre neuve").code
+ => "NL"
 ```
 
 ### Location
