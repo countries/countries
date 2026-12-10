@@ -2,15 +2,22 @@
 
 module ISO3166
   class << self
-    attr_writer :configuration
+    def configuration=(value)
+      Data.st.configuration = value
+    end
   end
 
   def self.configuration
-    @configuration ||= Configuration.new
+    Data.st.config
+  end
+
+  def self.make_ractor_shareable!
+    Data.make_shareable!
   end
 
   def self.reset
-    @configuration = Configuration.new
+    Data.ensure_mutable!('reset')
+    self.configuration = Configuration.new
     Data.reset
   end
 
@@ -22,7 +29,7 @@ module ISO3166
     attr_accessor :loaded_locales
 
     def initialize
-      @loaded_locales = []
+      @loaded_locales = Data.snapshot_loaded_locales&.dup || []
     end
 
     def locales
@@ -30,11 +37,18 @@ module ISO3166
     end
 
     def locales=(value)
-      if value.is_a?(Array)
-        @locales = value.map(&:to_sym).uniq
-      else
-        raise ArgumentError, "Expected an Array of locales, got #{value.class}"
-      end
+      raise ArgumentError, "Expected an Array of locales, got #{value.class}" unless value.is_a?(Array)
+
+      new_locales = value.map(&:to_sym).uniq
+      return if new_locales == @locales
+
+      Data.ensure_mutable!('changing locales')
+      @locales = new_locales
+    end
+
+    # Adds locales a lookup needs; a no-op once the data is shareable, where the snapshot locales apply.
+    def add_locales(*added)
+      self.locales = (locales + added).uniq unless Data.shared?
     end
 
     # Enables the integration with the {Money}[https://github.com/RubyMoney/money] gem
@@ -59,7 +73,9 @@ module ISO3166
 
     # :reek:UtilityFunction
     def default_locales
-      locales = if Object.const_defined?('I18n') && I18n.respond_to?(:available_locales)
+      return Data.snapshot_locales if Data.snapshot_locales
+
+      locales = if ISO3166.main_ractor? && Object.const_defined?('I18n') && I18n.respond_to?(:available_locales)
                   I18n.available_locales.dup
                 else
                   [:en]

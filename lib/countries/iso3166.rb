@@ -3,8 +3,11 @@
 require 'yaml'
 require 'json'
 
+require 'countries/ractor_support'
 require 'countries/configuration'
 require 'countries/data/locales_methods'
+require 'countries/data/snapshot_methods'
+require 'countries/data/registration_methods'
 require 'countries/data/subdivision_methods'
 require 'countries/data'
 require 'countries/structure'
