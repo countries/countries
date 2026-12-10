@@ -149,6 +149,7 @@ describe 'ISO3166 in a non-main Ractor' do
             -> { ISO3166::Data.reset },
             -> { ISO3166.reset },
             -> { ISO3166.configuration.locales = %i[de] },
+            -> { ISO3166.configuration = ISO3166::Configuration.new },
             -> { Ractor.new { ISO3166::Data.register(alpha2: 'YY') }.value }
           ].each do |change|
             change.call
@@ -162,7 +163,7 @@ describe 'ISO3166 in a non-main Ractor' do
 
       it 'raises FrozenError and keeps main lookups working' do
         lines = run_script(snapshot_script).lines.map(&:chomp)
-        expect(lines).to eq((['FrozenError'] * 6) + ['["France"]', '[:en, :fr]'])
+        expect(lines).to eq((['FrozenError'] * 7) + ['["France"]', '[:en, :fr]'])
       end
     end
 
@@ -171,6 +172,23 @@ describe 'ISO3166 in a non-main Ractor' do
                'puts state.shared, state.cache.key?("XX")'
 
       expect(run_script(script).lines.last(2).map(&:chomp)).to eq(%w[true true])
+    end
+
+    it 'rejects a retained configuration with other locales after the snapshot' do
+      script = <<~RUBY
+        Warning[:experimental] = false
+        retained = ISO3166::Configuration.new
+        retained.locales = %i[de]
+        ISO3166.make_ractor_shareable!
+        begin
+          ISO3166.configuration = retained
+        rescue FrozenError
+          puts :rejected
+        end
+        puts ISO3166::Country['US'].translation('en')
+      RUBY
+
+      expect(run_script(script).lines.map(&:chomp)).to eq(['rejected', 'United States'])
     end
 
     it 'is idempotent' do

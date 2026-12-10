@@ -3,6 +3,7 @@
 module ISO3166
   class << self
     def configuration=(value)
+      Data.ensure_mutable!('replacing the configuration')
       Data.st.configuration = value
     end
   end
