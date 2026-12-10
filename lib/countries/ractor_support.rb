@@ -29,7 +29,7 @@ module ISO3166
   end
 
   # Deep-freezes +object+ so non-main Ractors can read it.
-  def self.shareable(object)
-    RACTOR_AWARE ? Ractor.make_shareable(object) : object.freeze
+  def self.shareable(object, copy: false)
+    RACTOR_AWARE ? Ractor.make_shareable(object, copy: copy) : object.freeze
   end
 end

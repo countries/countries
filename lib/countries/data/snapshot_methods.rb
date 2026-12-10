@@ -43,9 +43,13 @@ module ISO3166
 
     def publish_snapshot(state)
       config = state.config
-      @snapshot = ISO3166.shareable({ cache: state.cache, loaded_country_codes: state.loaded_country_codes,
-                                      registered_data: state.registered_data, locales: config.locales,
-                                      loaded_locales: config.loaded_locales.dup })
+      snapshot = ISO3166.shareable({ cache: state.cache, loaded_country_codes: state.loaded_country_codes,
+                                     registered_data: state.registered_data, locales: config.locales,
+                                     loaded_locales: config.loaded_locales }, copy: true)
+      state.cache = snapshot[:cache]
+      state.loaded_country_codes = snapshot[:loaded_country_codes]
+      state.registered_data = snapshot[:registered_data]
+      @snapshot = snapshot
       state.shared = true
     end
 

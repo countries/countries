@@ -211,6 +211,23 @@ describe 'ISO3166 in a non-main Ractor' do
       expect(run_script(script).chomp).to eq('[[:en], "United States"]')
     end
 
+    it 'keeps the live data usable when the snapshot cannot be made shareable' do
+      script = <<~RUBY
+        Warning[:experimental] = false
+        ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom', custom: proc {})
+        begin
+          ISO3166.make_ractor_shareable!
+        rescue TypeError
+          puts :raised
+        end
+        puts ISO3166::Data.shared?
+        ISO3166::Data.unregister('XX')
+        puts ISO3166::Country['XX'].inspect
+      RUBY
+
+      expect(run_script(script).lines.map(&:chomp)).to eq(%w[raised false nil])
+    end
+
     it 'is idempotent' do
       expect(run_script("#{snapshot_script}\nISO3166.make_ractor_shareable!\nputs :ok")).to eq("ok\n")
     end
