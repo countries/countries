@@ -235,7 +235,7 @@ describe 'ISO3166 in a non-main Ractor' do
       output = run_script(script, before: 'Ractor.singleton_class.send(:undef_method, :store_if_absent) if defined?(Ractor)')
 
       expect(output.lines.map(&:chomp)).to eq(['false', 'USA', '[:en]', 'true',
-                                               'make_shareable! must be called from the main Ractor'])
+                                               'make_shareable! requires Ruby 3.4 or newer'])
     end
   end
 end

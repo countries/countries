@@ -32,7 +32,8 @@ module ISO3166
     # instead of loading their own copy. Call it from the main Ractor once register and locales are final.
     # Afterwards register, unregister, reset and changing locales raise FrozenError.
     def make_shareable!
-      raise 'make_shareable! must be called from the main Ractor' unless RACTOR_AWARE && ISO3166.main_ractor?
+      raise 'make_shareable! requires Ruby 3.4 or newer' unless RACTOR_AWARE
+      raise 'make_shareable! must be called from the main Ractor' unless ISO3166.main_ractor?
 
       update_cache
       return if shared?
