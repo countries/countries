@@ -364,6 +364,25 @@ ISO3166::Data.register(
 ISO3166::Country.new('LOL').iso_short_name == 'Happy Country'
 ```
 
+## Ractors
+
+On Ruby 3.4 and newer, countries can be used from non-main Ractors. Each Ractor loads and keeps its own copy of the data and configuration, so what you `register` or configure in the main Ractor is not visible there.
+
+To share one copy instead, finish `ISO3166::Data.register` and `ISO3166.configuration.locales` in the main Ractor, then call:
+
+```ruby
+ISO3166.make_ractor_shareable!
+```
+
+This loads the countries and the configured locales and freezes them. Ractors created afterwards read that copy. Subdivisions are still loaded on demand by each Ractor. From then on `ISO3166::Data.register`, `unregister`, `ISO3166.reset` and changing `locales` raise `FrozenError`, and a lookup that would add locales (such as `local_names`) uses only the frozen ones.
+
+Some dependencies are not Ractor safe, which limits what works inside a Ractor:
+
+* `unaccent`: searching names with accents (e.g. `find_country_by_iso_short_name`) needs `Ractor.make_shareable(Unaccent::ACCENTMAP)` in the main Ractor first.
+* `tzinfo`: `Country#timezones` does not work.
+* `money`: the currency extension (`Country#currency`) does not work.
+* `i18n`: not consulted in a Ractor, locales default to `[:en]` unless a snapshot is used.
+
 ## Mongoid
 
 Mongoid support has been added. It is required automatically if Mongoid is defined in your project.

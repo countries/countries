@@ -19,8 +19,7 @@ module ISO3166
     end
 
     def subdivisions(alpha2)
-      @subdivisions ||= {}
-      @subdivisions[alpha2] ||= create_subdivisions(subdivision_data(alpha2))
+      st.subdivisions[alpha2] ||= create_subdivisions(subdivision_data(alpha2))
     end
 
     # :reek:UtilityFunction
