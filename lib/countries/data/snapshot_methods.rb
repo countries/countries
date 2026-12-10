@@ -53,11 +53,11 @@ module ISO3166
     end
 
     def snapshot_locales
-      @snapshot&.fetch(:locales)
+      @snapshot&.fetch(:locales) if shared?
     end
 
     def snapshot_loaded_locales
-      @snapshot&.fetch(:loaded_locales)
+      @snapshot&.fetch(:loaded_locales) if shared?
     end
 
     def ensure_mutable!(action)

@@ -191,6 +191,26 @@ describe 'ISO3166 in a non-main Ractor' do
       expect(run_script(script).lines.map(&:chomp)).to eq(['rejected', 'United States'])
     end
 
+    it 'gives a worker that read data before the snapshot its own locales' do
+      script = <<~RUBY
+        Warning[:experimental] = false
+        ISO3166.configuration.locales = %i[en]
+        ready = Ractor::Port.new
+        worker = Ractor.new(ready) do |port|
+          ISO3166::Data.codes
+          port << :ready
+          Ractor.receive
+          [ISO3166.configuration.loaded_locales, ISO3166::Country['US'].translation('en')]
+        end
+        ready.receive
+        ISO3166.make_ractor_shareable!
+        worker.send(:go)
+        puts worker.value.inspect
+      RUBY
+
+      expect(run_script(script).chomp).to eq('[[:en], "United States"]')
+    end
+
     it 'is idempotent' do
       expect(run_script("#{snapshot_script}\nISO3166.make_ractor_shareable!\nputs :ok")).to eq("ok\n")
     end
