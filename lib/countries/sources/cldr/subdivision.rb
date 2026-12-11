@@ -11,8 +11,9 @@ module Sources
         @xml = xml
       end
 
+      # CLDR marks a name shared by several subdivisions with a superscript digit ("Washington²").
       def text
-        xml.text
+        xml.text.delete('¹²³').strip
       end
 
       def country_code
