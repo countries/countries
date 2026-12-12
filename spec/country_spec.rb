@@ -20,6 +20,15 @@ describe ISO3166::Country do
     expect(country.data).not_to be_nil
   end
 
+  it 'returns nil from search/[] for non-string queries instead of raising' do
+    expect(described_class.search(840)).to be_nil
+    expect(described_class[840]).to be_nil
+    expect(described_class.search(1.5)).to be_nil
+    expect(described_class.search([])).to be_nil
+    expect(described_class.search(true)).to be_nil
+    expect(described_class.search(nil)).to be_nil
+  end
+
   it 'allows to create a country object from a lowercase alpha2 code' do
     country = described_class.new('us')
     expect(country.data).not_to be_nil
