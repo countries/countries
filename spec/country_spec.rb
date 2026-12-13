@@ -715,6 +715,10 @@ describe ISO3166::Country do
     it 'should allow access to symbol' do
       expect(country.currency.symbol).to eq('$')
     end
+
+    it 'should return the US dollar for Timor-Leste' do
+      expect(ISO3166::Country.new('TL').currency_code).to eq('USD')
+    end
   end
 
   describe 'codes' do
