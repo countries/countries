@@ -5,7 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
-* `ISO3166::Country.search` (and the `[]` shortcut) now returns `nil` for non-string queries such as an Integer (e.g. `Country[840]`) instead of raising `NoMethodError`, matching its existing behaviour of returning `nil` for unknown codes
+* `ISO3166::Country.search` (and the `[]` shortcut) now converts any non-`nil` query to a string instead of raising `NoMethodError` for non-String/Symbol arguments. For example, `Country[840]` now returns `nil` (no country has code `"840"`), while an object whose `to_s` is a known code, such as `Pathname.new("US")`, finds that country
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
 * Anchor `postal_code_format` with `\z` instead of `\Z` so the generated regex no longer accepts a trailing newline (e.g. `"123456\n"` is now correctly rejected). Fixes #902
 * `ISO3166::Data.register` no longer mutates the `translations` hash passed by the caller (it was transforming the caller's keys to symbols in place)
