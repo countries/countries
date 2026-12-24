@@ -12,20 +12,38 @@ module ISO3166
       loaded_locales - requested_locales
     end
 
-    # @return [Array(Array<Symbol>, Array<Symbol>)] the locales to unload and to load to reach +requested+
-    def locale_changes(requested)
-      loaded = loaded_locales
-      [loaded - requested, requested - loaded]
+    # Builds the new translations aside, then swaps them in: until then lookups read the previous ones,
+    # and an error leaves them untouched
+    def update_translations(removed_locales, added_locales)
+      added_names = added_locales.to_h { |locale| [locale, load_translations(locale)] }
+      translations = internal_codes.to_h do |alpha2|
+        [alpha2, updated_translations(alpha2, removed_locales, added_names)]
+      end
+
+      translations.each do |alpha2, country_translations|
+        @cache[alpha2].update('translations' => country_translations,
+                              'translated_names' => country_translations.values.freeze)
+      end
     end
 
-    # :reek:UtilityFunction
+    def updated_translations(alpha2, removed_locales, added_names)
+      translations = @cache[alpha2]['translations'].dup || Translations.new
+      removed_locales.each { |locale| translations.delete(locale) }
+      added_names.each { |locale, names| translations[locale] = names[alpha2].freeze }
+      translations
+    end
+
     def requested_locales
-      ISO3166.configuration.locales.map { |locale| locale.match?(/[A-Z]/) ? locale.downcase : locale }
+      downcase_locales(ISO3166.configuration.locales)
+    end
+
+    def loaded_locales
+      downcase_locales(ISO3166.configuration.loaded_locales)
     end
 
     # :reek:UtilityFunction
-    def loaded_locales
-      ISO3166.configuration.loaded_locales.map { |locale| locale.match?(/[A-Z]/) ? locale.downcase : locale }
+    def downcase_locales(locales)
+      locales.map { |locale| locale.match?(/[A-Z]/) ? locale.downcase : locale }
     end
   end
 end

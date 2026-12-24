@@ -96,16 +96,13 @@ module ISO3166
 
         synchronized do
           # Read the configuration once: locales assigned meanwhile are left to the next sync
-          requested = requested_locales
-          removed_locales, added_locales = locale_changes(requested)
-          next if removed_locales.empty? && added_locales.empty?
+          configuration = ISO3166.configuration
+          requested = downcase_locales(configuration.locales)
+          loaded = downcase_locales(configuration.loaded_locales)
+          next if (requested - loaded).empty? && (loaded - requested).empty?
 
-          removed_locales.each { |locale| unload_translations(locale) }
-          added_locales.each { |locale| load_translations(locale) }
-          refresh_translated_names
-
-          # Publish the new locales last: lookups stop syncing as soon as they see them
-          ISO3166.configuration.loaded_locales = requested
+          update_translations(loaded - requested, requested - loaded)
+          configuration.loaded_locales.replace(requested)
         end
       end
 
@@ -131,31 +128,7 @@ module ISO3166
       end
 
       def load_translations(locale)
-        locale_names = load_cache(['locales', "#{locale}.json"])
-        internal_codes.each do |alpha2|
-          load_alpha2_translation_for_locale(alpha2, locale, locale_names)
-        end
-      end
-
-      def load_alpha2_translation_for_locale(alpha2, locale, locale_names)
-        @cache[alpha2]['translations'] ||= Translations.new
-        @cache[alpha2]['translations'][locale] = locale_names[alpha2].freeze
-      end
-
-      def unload_translations(locale)
-        internal_codes.each do |alpha2|
-          unload_alpha2_translation_for_locale(alpha2, locale)
-        end
-      end
-
-      def unload_alpha2_translation_for_locale(alpha2, locale)
-        @cache[alpha2]['translations'].delete(locale)
-      end
-
-      def refresh_translated_names
-        internal_codes.each do |alpha2|
-          @cache[alpha2]['translated_names'] = @cache[alpha2]['translations'].values.freeze
-        end
+        load_cache(['locales', "#{locale}.json"])
       end
 
       def load_cache(file_array)
