@@ -161,7 +161,9 @@ module ISO3166
       end
 
       def deep_stringify_keys(data)
-        data.to_h { |key, value| [key.to_s, value.is_a?(Hash) ? deep_stringify_keys(value) : value] }
+        # A copy keeps the class of the hash, unlike to_h
+        data.dup.transform_keys!(&:to_s)
+            .transform_values! { |value| value.is_a?(Hash) ? deep_stringify_keys(value) : value }
       end
 
       def subdivision_file_path(alpha2)

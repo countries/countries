@@ -108,6 +108,15 @@ describe ISO3166::Data do
     ISO3166::Data.unregister('XN')
   end
 
+  it 'keeps the class of the hashes passed to register' do
+    hash_class = Class.new(Hash)
+    ISO3166::Data.register(hash_class[alpha2: 'XX', iso_short_name: 'Custom Country', geo: hash_class[latitude: 1.0]])
+    expect(ISO3166::Country['XX'].data['geo']).to be_a(hash_class)
+    expect(ISO3166::Country['XX'].latitude).to eq 1.0
+  ensure
+    ISO3166::Data.unregister('XX')
+  end
+
   it 'leaves the nested hashes passed to register untouched' do
     geo = { latitude: 1.0 }
     ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country', geo: geo)
