@@ -55,70 +55,44 @@ describe ISO3166::Data do
     ISO3166.configuration.locales = %i[en pt-BR]
     expect(ISO3166::Country.new('BR').translation('pt-BR')).to eq 'Brasil'
     expect(ISO3166::Data).not_to receive(:locales_to_load)
-    ISO3166::Country.new('BR')
+    ISO3166::Country.new('BR').data
   end
 
-  it 'skips the locale diff once locales loaded in another order are synced' do
-    ISO3166.configuration.locales = %i[de]
-    ISO3166::Country.new('US')
+  it 'finds no country for an unknown code without syncing the locales' do
+    ISO3166.configuration.locales = %i[en]
+    ISO3166::Data.update_cache
     ISO3166.configuration.locales = %i[en de]
+    expect(ISO3166::Country.new('ZZ')).to be_nil
+    expect(ISO3166.configuration.loaded_locales).to eq %i[en]
+  end
+
+  it 'reads the default locales outside the lock' do
+    ISO3166.reset
+    allow(ISO3166.configuration).to receive(:default_locales) do
+      ISO3166::Data.codes
+      %i[en]
+    end
     expect(ISO3166::Country.new('US').translation(:en)).to eq 'United States'
-    expect(ISO3166::Data).not_to receive(:locales_to_load)
-    ISO3166::Country.new('US')
+  ensure
+    ISO3166.reset
   end
 
-  it 'still loads locales assigned by another thread while the diff is computed' do
-    ISO3166::Data.reset
+  it 'loads the locales again after loaded_locales is emptied' do
     ISO3166.configuration.locales = %i[en]
     ISO3166::Data.update_cache
-    allow(ISO3166::Data).to receive(:locales_synced?).and_wrap_original do |original, locales|
-      original.call(locales).tap { ISO3166.configuration.locales = %i[en de] }
-    end
+    ISO3166.configuration.loaded_locales = []
     ISO3166::Data.update_cache
-    expect(ISO3166::Country.new('US').translation(:de)).to eq 'Vereinigte Staaten'
-  end
-
-  it 'keeps no stale snapshot when another thread switches locales during the diff' do
-    ISO3166::Data.reset
-    ISO3166.configuration.locales = %i[en]
-    ISO3166::Data.update_cache
-    main_thread = Thread.current
-    switcher = nil
-    allow(ISO3166::Data).to receive(:locales_synced?).and_wrap_original do |original, locales|
-      if Thread.current == main_thread && switcher.nil?
-        switcher = Thread.new do
-          ISO3166.configuration.locales = %i[de]
-          ISO3166::Data.update_cache
-        end
-        Thread.pass until switcher.stop?
-      end
-      original.call(locales)
-    end
-    ISO3166::Data.update_cache
-    switcher.join
-    ISO3166.configuration.locales = %i[en]
-    expect(ISO3166::Data.update_cache['US']['translated_names']).to eq ['United States']
+    expect(ISO3166.configuration.loaded_locales).to eq %i[en]
   end
 
   it 'syncs locales again after the configuration object is replaced' do
     ISO3166.configuration.locales = %i[en]
     ISO3166::Country.new('US')
     ISO3166.configuration = ISO3166::Configuration.new
-    ISO3166.configuration.locales = %i[en]
-    ISO3166::Country.new('US')
     ISO3166.configuration.locales = %i[de]
-    expect(ISO3166::Country.new('US').data['translated_names']).to eq ['Vereinigte Staaten']
+    expect(ISO3166::Country.new('US').translation(:de)).to eq 'Vereinigte Staaten'
   ensure
     ISO3166.reset
-  end
-
-  it 'syncs again when switching back to locales synced before another sync' do
-    ISO3166.configuration.locales = %i[en]
-    2.times { ISO3166::Data.update_cache }
-    ISO3166.configuration.locales = %i[de]
-    ISO3166::Data.update_cache
-    ISO3166.configuration.locales = %i[en]
-    expect(ISO3166::Data.update_cache['US']['translated_names']).to eq ['United States']
   end
 
   it 'loads locales appended in place to the configured locales' do

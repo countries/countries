@@ -5,23 +5,20 @@ module ISO3166
     private
 
     def cache_flush_required?
-      configuration = ISO3166.configuration
-      synced_configuration, synced_locales = @synced_snapshot
-      return false if configuration.equal?(synced_configuration) && configuration.locales == synced_locales
+      return false if locales_match?
 
-      # Under the lock so loaded_locales cannot change between the diff and the snapshot of that same copy
-      synchronized do
-        locales = configuration.locales.dup
-        flush_required = !locales_synced?(locales)
-        @synced_snapshot = flush_required ? nil : [configuration, locales].freeze
-        flush_required
-      end
+      !locales_to_load.empty? || !locales_to_remove.empty?
     end
 
-    def locales_synced?(locales)
-      requested = requested_locales(locales)
-      loaded = loaded_locales
-      (requested - loaded).empty? && (loaded - requested).empty?
+    # Allocation-free check for the usual case, the same locales in the same order. Anything else goes through the diff.
+    def locales_match?
+      configuration = ISO3166.configuration
+      requested = configuration.locales
+      loaded = configuration.loaded_locales
+      return false unless requested.size == loaded.size
+
+      index = -1
+      requested.all? { |locale| locale.casecmp(loaded[index += 1])&.zero? }
     end
 
     def locales_to_load
@@ -33,8 +30,8 @@ module ISO3166
     end
 
     # :reek:UtilityFunction
-    def requested_locales(locales = ISO3166.configuration.locales)
-      locales.map { |locale| locale.match?(/[A-Z]/) ? locale.downcase : locale }
+    def requested_locales
+      ISO3166.configuration.locales.map { |locale| locale.match?(/[A-Z]/) ? locale.downcase : locale }
     end
 
     # :reek:UtilityFunction

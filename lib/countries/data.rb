@@ -12,7 +12,6 @@ module ISO3166
     @registered_data = {}
     @mutex = Mutex.new
     @subdivisions = {}
-    @synced_snapshot = nil
 
     def initialize(alpha2)
       alpha2 = alpha2.to_s if alpha2.is_a?(Symbol)
@@ -55,7 +54,6 @@ module ISO3166
           @subdivisions = {}
           @registered_data = {}
           ISO3166.configuration.loaded_locales = []
-          @synced_snapshot = nil
           ISO3166::Country.reset_country_cache
         end
       end
@@ -63,6 +61,11 @@ module ISO3166
       def codes
         load_data!
         cached_codes
+      end
+
+      # Like +codes.include?+, without building the array or syncing the locales
+      def code?(alpha2)
+        load_data!.key?(alpha2)
       end
 
       def update_cache
