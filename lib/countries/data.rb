@@ -8,6 +8,7 @@ module ISO3166
 
     @cache_dir = [File.dirname(__FILE__), 'cache']
     @cache = {}
+    @cached_codes = nil
     @loaded_country_codes = []
     @registered_data = {}
     @mutex = Mutex.new
@@ -34,6 +35,7 @@ module ISO3166
         translations = (data['translations'] || data[:translations] || {}).transform_keys(&:to_sym)
         @registered_data[alpha2]['translations'] = Translations.new.merge(translations)
         @cache = cache.merge(@registered_data)
+        @cached_codes = nil
       end
 
       # Removes a country from the loaded data
@@ -41,6 +43,7 @@ module ISO3166
         alpha2 = alpha2.to_s.upcase
         @cache.delete(alpha2)
         @registered_data.delete(alpha2)
+        @cached_codes = nil
       end
 
       def cache
@@ -51,8 +54,10 @@ module ISO3166
       def reset
         synchronized do
           @cache = {}
+          @cached_codes = nil
           @subdivisions = {}
           @registered_data = {}
+          reset_locales_sync!
           ISO3166.configuration.loaded_locales = []
           ISO3166::Country.reset_country_cache
         end
@@ -81,25 +86,27 @@ module ISO3166
       private
 
       def load_data!
-        return @cache unless load_required?
+        return @cache unless @cache.empty?
 
         synchronized do
-          @cache = load_cache %w[countries.json]
-          @loaded_country_codes = @cache.keys
-          @cache = @cache.merge(@registered_data)
-          @cache
+          return @cache unless @cache.empty?
+
+          cache = load_cache %w[countries.json]
+          @loaded_country_codes = cache.keys
+          @cached_codes = nil
+          @cache = cache.merge(@registered_data)
         end
       end
 
       def sync_translations!
         return unless cache_flush_required?
 
-        locales_to_remove.each do |locale|
-          unload_translations(locale)
-        end
+        synchronized do
+          return unless cache_flush_required?
 
-        locales_to_load.each do |locale|
-          load_translations(locale)
+          locales_to_remove.each { |locale| unload_translations(locale) }
+          locales_to_load.each { |locale| load_translations(locale) }
+          mark_locales_synced!
         end
       end
 
@@ -107,12 +114,8 @@ module ISO3166
         @mutex.synchronize(&)
       end
 
-      def load_required?
-        synchronized { @cache.empty? }
-      end
-
       def cached_codes
-        @cache.keys
+        @cached_codes ||= @cache.keys
       end
 
       # Codes that we have translations for in dataset
@@ -120,18 +123,12 @@ module ISO3166
         @loaded_country_codes - @registered_data.keys
       end
 
-      def cache_flush_required?
-        !locales_to_load.empty? || !locales_to_remove.empty?
-      end
-
       def load_translations(locale)
-        synchronized do
-          locale_names = load_cache(['locales', "#{locale}.json"])
-          internal_codes.each do |alpha2|
-            load_alpha2_translation_for_locale(alpha2, locale, locale_names)
-          end
-          ISO3166.configuration.loaded_locales << locale
+        locale_names = load_cache(['locales', "#{locale}.json"])
+        internal_codes.each do |alpha2|
+          load_alpha2_translation_for_locale(alpha2, locale, locale_names)
         end
+        ISO3166.configuration.loaded_locales << locale
       end
 
       def load_alpha2_translation_for_locale(alpha2, locale, locale_names)
@@ -141,12 +138,10 @@ module ISO3166
       end
 
       def unload_translations(locale)
-        synchronized do
-          internal_codes.each do |alpha2|
-            unload_alpha2_translation_for_locale(alpha2, locale)
-          end
-          ISO3166.configuration.loaded_locales.delete(locale)
+        internal_codes.each do |alpha2|
+          unload_alpha2_translation_for_locale(alpha2, locale)
         end
+        ISO3166.configuration.loaded_locales.delete(locale)
       end
 
       def unload_alpha2_translation_for_locale(alpha2, locale)

@@ -11,14 +11,16 @@ module ISO3166
     attr_reader :data
 
     ISO3166::DEFAULT_COUNTRY_HASH.each_key do |method_name|
+      key = method_name.to_s.freeze
       define_method method_name do
-        data[method_name.to_s]
+        data[key]
       end
     end
 
     ISO3166::DEFAULT_COUNTRY_HASH['geo'].each_key do |method_name|
+      key = method_name.to_s.freeze
       define_method method_name do
-        data['geo'][method_name.to_s]
+        data['geo'][key]
       end
     end
 
@@ -133,10 +135,13 @@ module ISO3166
     # @return [String] the name of this Country in the selected locale.
     # :reek:FeatureEnvy
     def translation(locale = :en)
+      translations = data['translations']
+      return translations[locale] if locale.is_a?(Symbol) && translations.key?(locale)
+
       locale = locale.to_sym if locale.is_a?(String)
       locale = locale.downcase if locale.match?(/[A-Z]/)
 
-      data['translations'][locale]
+      translations[locale]
     end
 
     # @return [String] the “common name” of this Country in English.
@@ -251,7 +256,8 @@ module ISO3166
       @data = if @country_data_or_code.is_a?(Hash)
                 @country_data_or_code
               else
-                ISO3166::Data.new(@country_data_or_code).call
+                cache = ISO3166::Data.update_cache
+                cache[@country_data_or_code] || ISO3166::Data.new(@country_data_or_code).call
               end
     end
   end

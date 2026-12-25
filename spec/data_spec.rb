@@ -86,6 +86,26 @@ describe ISO3166::Data do
     expect(ISO3166::Country.new('DE').translation('de')).to eq nil
   end
 
+  it 'detects in-place mutation of configured locales' do
+    ISO3166.reset
+    ISO3166.configuration.locales = %i[en]
+    expect(ISO3166::Country['DE'].translation(:fr)).to be_nil
+
+    ISO3166.configuration.locales << :fr
+    expect(ISO3166::Country['DE'].translation(:fr)).to eq 'Allemagne'
+  end
+
+  it 'keeps codes cache in sync across register, unregister, and reset' do
+    ISO3166.reset
+    expect(ISO3166::Data.codes).not_to include('ZZ')
+
+    ISO3166::Data.register(alpha2: 'ZZ', iso_short_name: 'Testland')
+    expect(ISO3166::Data.codes).to include('ZZ')
+
+    ISO3166::Data.unregister('ZZ')
+    expect(ISO3166::Data.codes).not_to include('ZZ')
+  end
+
   describe '#load_cache' do
     it 'will return an empty hash for an unsupported locale' do
       file_array = %w[locales unsupported.json]

@@ -12,7 +12,9 @@ module ISO3166
       translations = locale.is_a?(String) ? super(locale.to_sym) : super
       return translations if translations
 
-      super(locale.to_s.sub(/-.*/, '').to_sym)
+      name = locale.to_s
+      dash = name.index('-')
+      super(name[0, dash].to_sym) if dash
     end
   end
 end

@@ -4,6 +4,27 @@ module ISO3166
   module LocalesMethods
     private
 
+    def cache_flush_required?
+      config = ISO3166.configuration
+      locales = config.locales
+      loaded = config.loaded_locales
+      return false if locales == loaded
+      return false if @synced_locales == locales && @synced_loaded_locales == loaded
+
+      !locales_to_load.empty? || !locales_to_remove.empty?
+    end
+
+    def mark_locales_synced!
+      config = ISO3166.configuration
+      @synced_locales = config.locales.dup
+      @synced_loaded_locales = config.loaded_locales.dup
+    end
+
+    def reset_locales_sync!
+      @synced_locales = nil
+      @synced_loaded_locales = nil
+    end
+
     def locales_to_load
       requested_locales - loaded_locales
     end
