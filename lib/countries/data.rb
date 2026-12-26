@@ -120,11 +120,12 @@ module ISO3166
       # Frozen copies, so the strings passed to +register+ stay as the caller left them
       def registered_translations(locale)
         data = loaded_data
-        (data.keys - @loaded_country_codes).to_h do |alpha2|
-          country = data[alpha2]
+        (data.keys - @loaded_country_codes).filter_map do |alpha2|
+          # +unregister+ deletes without the lock, so the code may be gone by now
+          country = data[alpha2] or next
           name = country['translations'][locale] || country['iso_short_name']
           [alpha2, name.dup.freeze]
-        end
+        end.to_h
       end
 
       def sync_translations!
