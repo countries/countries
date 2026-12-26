@@ -148,6 +148,8 @@ module ISO3166
     # @return [Array<String>] The list of names for this Country, in this Country's locales.
     def local_names
       ISO3166.configuration.locales = (ISO3166.configuration.locales + languages.map(&:to_sym)).uniq
+      # Loads the translations into the existing data, so countries built from a hash (e.g. by +Country.all+) see them too
+      ISO3166::Data.update_cache
       reload
 
       @local_names ||= languages.map { |language| translations[language] }
