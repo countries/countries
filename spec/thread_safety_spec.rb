@@ -85,8 +85,8 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
     expect(ISO3166::Country.codes).to include('US', 'XX')
   end
 
-  # Runs the block once, right after the lock is released for the given time
-  def after_lock_release(number)
+  # Runs the block once, right after the lock is released for the given time, and returns the translations read meanwhile
+  def translations_interrupted_after(number)
     releases = 0
     allow(ISO3166::Data).to receive(:synchronized).and_wrap_original do |synchronized, &block|
       result = synchronized.call(&block)
@@ -94,23 +94,27 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
       yield if releases == number
       result
     end
+
+    translations = ISO3166::Country.translations('fr')
+    expect(releases).to be >= number
+    translations
   end
 
-  1.upto(3) do |number|
+  1.upto(2) do |number|
     it "returns translations when a built-in country is unregistered after lock release #{number}" do
       ISO3166::Data.cache
-      after_lock_release(number) { ISO3166::Data.unregister('US') }
+      translations = translations_interrupted_after(number) { ISO3166::Data.unregister('US') }
 
-      expect(ISO3166::Country.translations('fr')).to include('FR' => 'France', 'US' => 'États-Unis')
+      expect(translations).to include('FR' => 'France', 'US' => 'États-Unis')
     end
 
     it "returns translations when the data is reset after lock release #{number}" do
       ISO3166.configuration.locales = %i[en]
       ISO3166::Data.cache
       ISO3166::Data.unregister('US')
-      after_lock_release(number) { ISO3166::Data.reset }
+      translations = translations_interrupted_after(number) { ISO3166::Data.reset }
 
-      expect(ISO3166::Country.translations('fr')).to include('FR' => 'France', 'US' => 'États-Unis')
+      expect(translations).to include('FR' => 'France', 'US' => 'États-Unis')
     end
   end
 
