@@ -20,10 +20,13 @@ module ISO3166
     def new(country_data)
       return super if country_data.is_a?(Hash)
 
+      cache = ISO3166::Data.update_cache
+      return super if country_data.is_a?(String) && cache.key?(country_data)
+
       country_code = country_data.to_s
       country_code = country_code.upcase if country_code.match?(/[a-z]/)
 
-      super if codes.include?(country_code)
+      super(country_code) if cache.key?(country_code)
     end
 
     def cached_instance(country_data)
