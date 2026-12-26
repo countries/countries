@@ -172,6 +172,24 @@ describe ISO3166::Country do
     it 'should return its first local name' do
       expect(country.local_name).to eq('België')
     end
+
+    context 'when only English is loaded' do
+      it 'should return the local names of a country from Country.all' do
+        belgium = ISO3166::Country.all.find { |c| c.alpha2 == 'BE' }
+
+        expect(belgium.local_names).to eq(%w[België Belgique Belgien])
+      end
+
+      it 'should return the local names of a country from a finder' do
+        expect(ISO3166::Country.find_country_by_alpha3('BEL').local_names).to eq(%w[België Belgique Belgien])
+      end
+
+      it 'should return the local names of every country from Country.all' do
+        local_names = ISO3166::Country.all.to_h { |c| [c.alpha2, c.local_name] }
+
+        expect(local_names).to include('DE' => 'Deutschland', 'FR' => 'France', 'JP' => '日本')
+      end
+    end
   end
 
   context 'with Brazil' do
@@ -717,6 +735,120 @@ describe ISO3166::Country do
       # countries missing the desired locale will not be added to the list
       # so all 250 countries may not be returned, 'pt' returns 249, for example
       expect(countries.size).to eq(NUM_OF_COUNTRIES)
+    end
+
+    context 'with caching' do
+      before do
+        ISO3166::Data.reset
+        allow(File).to receive(:binread).and_call_original
+      end
+
+      it 'should read and parse the locale file only once for repeated calls' do
+        3.times { ISO3166::Country.translations('pt') }
+        expect(File).to have_received(:binread).with(end_with('locales/pt.json')).once
+      end
+
+      it 'should use one cache entry for all spellings of the same locale' do
+        ISO3166::Country.translations('pt')
+        ISO3166::Country.translations(:pt)
+        ISO3166::Country.translations(:Pt)
+        expect(File).to have_received(:binread).with(end_with('locales/pt.json')).once
+      end
+
+      it 'should return a copy so callers cannot mutate the cached translations' do
+        countries = ISO3166::Country.translations('pt')
+        countries['AD'] = 'Mutated'
+        countries.delete('AF')
+        expect(ISO3166::Country.translations('pt')['AD']).to eq('Andorra')
+        expect(ISO3166::Country.translations('pt')).to have_key('AF')
+      end
+
+      it 'should not let callers change the cached names in place' do
+        expect { ISO3166::Country.translations('pt')['AD'] << 'X' }.to raise_error(FrozenError)
+        expect(ISO3166::Country.translations('pt')['AD']).to eq('Andorra')
+      end
+
+      it 'should return UTF-8 names' do
+        name = ISO3166::Country.translations('pt')['AX']
+        expect(name.encoding).to eq(Encoding::UTF_8)
+        expect(name).to be_valid_encoding
+      end
+
+      it 'should read the locale file again after a reset' do
+        ISO3166::Country.translations('pt')
+        ISO3166::Data.reset
+        ISO3166::Country.translations('pt')
+        expect(File).to have_received(:binread).with(end_with('locales/pt.json')).twice
+      end
+
+      it 'should raise for an unknown locale, every time' do
+        2.times { expect { ISO3166::Country.translations('xx') }.to raise_error(Errno::ENOENT) }
+      end
+
+      it 'should build each locale once when threads ask for it together' do
+        Array.new(8) { Thread.new { ISO3166::Country.translations('pt') } }.each(&:join)
+        expect(File).to have_received(:binread).with(end_with('locales/pt.json')).once
+      end
+
+      context 'with custom countries' do
+        after do
+          ISO3166::Data.unregister('XX')
+        end
+
+        it 'should include countries registered after the cache was warmed' do
+          expect(ISO3166::Country.translations).not_to have_key('XX')
+          ISO3166::Data.register(
+            alpha2: 'XX',
+            iso_short_name: 'Custom Country',
+            translations: { 'en' => 'Custom Country' }
+          )
+          expect(ISO3166::Country.translations['XX']).to eq('Custom Country')
+        end
+
+        it 'should exclude countries unregistered after the cache was warmed' do
+          ISO3166::Data.register(
+            alpha2: 'XX',
+            iso_short_name: 'Custom Country',
+            translations: { 'en' => 'Custom Country' }
+          )
+          expect(ISO3166::Country.translations).to have_key('XX')
+          ISO3166::Data.unregister('XX')
+          expect(ISO3166::Country.translations).not_to have_key('XX')
+        end
+
+        it 'should show a subclass the countries registered after it warmed the cache' do
+          subclass = Class.new(ISO3166::Country)
+          expect(subclass.translations).not_to have_key('XX')
+          ISO3166::Data.register(
+            alpha2: 'XX',
+            iso_short_name: 'Custom Country',
+            translations: { 'en' => 'Custom Country' }
+          )
+          expect(subclass.translations['XX']).to eq('Custom Country')
+        end
+
+        it 'should show a registered name changed after the cache was warmed' do
+          ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country', translations: { 'en' => 'Old' })
+          expect(ISO3166::Country.translations['XX']).to eq('Old')
+          ISO3166::Country['XX'].translations[:en] = 'New'
+          expect(ISO3166::Country.translations['XX']).to eq('New')
+        end
+
+        it 'should fall back to the short name of a registered country without the locale' do
+          ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country', translations: { 'en' => 'Custom' })
+          expect(ISO3166::Country.translations('pt')['XX']).to eq('Custom Country')
+        end
+
+        it 'should leave the strings passed to register unfrozen' do
+          short_name = +'Custom Country'
+          name = +'Custom'
+          ISO3166::Data.register(alpha2: 'XX', iso_short_name: short_name, translations: { 'en' => name })
+          ISO3166::Country.translations
+          ISO3166::Country.translations('pt')
+          expect(name).not_to be_frozen
+          expect(short_name).not_to be_frozen
+        end
+      end
     end
   end
 
