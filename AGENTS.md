@@ -65,7 +65,7 @@ Class/finder/conversion behavior is split into mixins under `lib/countries/count
 **`ISO3166::Data`** (`lib/countries/data.rb`) is the in-memory store and the trickiest part:
 - Lazy-loads `cache/countries.json` into `@cache` on first access, merges any `register`ed custom data.
 - Translations are loaded **selectively per locale** to save memory (`sync_translations!`, `load_translations`). The set of locales comes from `ISO3166.configuration.locales` (defaults to `I18n.available_locales` if I18n is present, else `[:en]`). `data/locales_methods.rb` and `data/subdivision_methods.rb` are mixed in.
-- Loading the cache, loading and unloading translations, and `reset` go through a `Mutex` (`synchronized`) — this gem is used in threaded servers and `thread_safety_spec.rb` guards it. Preserve the locking when editing. `register`, `unregister` and the memoized subdivisions do **not** take the lock.
+- Loading the cache, loading and unloading translations, `register`, `unregister` and `reset` go through a `Mutex` (`synchronized`) — this gem is used in threaded servers and `thread_safety_spec.rb` guards it. Preserve the locking when editing. The memoized subdivisions do **not** take the lock.
 - After changing `configuration.locales` at runtime, callers must `ISO3166::Data.reset`.
 
 **Custom data**: `ISO3166::Data.register(...)` / `.unregister` lets users add or override countries at runtime. Override is a shallow merge, not deep — overriding a country requires supplying all desired data.

@@ -120,14 +120,10 @@ module ISO3166
 
     # :reek:UtilityFunction
     def custom_countries_translations(locale)
-      custom_countries = {}
-      (ISO3166::Data.codes - ISO3166::Data.loaded_codes).each do |code|
-        country = ISO3166::Country[code]
-        translation = country.translations[locale] || country.iso_short_name
-        custom_countries[code] = translation
+      ISO3166::Data.custom_countries.transform_values do |data|
+        country = ISO3166::Country.new(data)
+        country.translations[locale] || country.iso_short_name
       end
-
-      custom_countries
     end
   end
 end
