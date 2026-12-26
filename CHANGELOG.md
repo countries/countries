@@ -5,6 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+* `ISO3166::Country.search` (and the `[]` shortcut) now converts any non-`nil` query to a string instead of raising `NoMethodError` for non-String/Symbol arguments. For example, `Country[840]` now returns `nil` (no country has code `"840"`), while an object whose `to_s` is a known code, such as `Pathname.new("US")`, finds that country
 * Change the UAE nationality from `Emirian` to `Emirati`. After the cache is rebuilt, `ISO3166::Country.find_country_by_nationality('Emirian')` returns `nil`. Use `find_country_by_nationality('Emirati')` or look up the country by code with `ISO3166::Country['AE']`.
 * Change Nauru's ISO names to `Naoero` and `The Republic of Naoero`. `find_country_by_iso_short_name('Nauru')` now returns `nil`; `find_country_by_any_name` finds the country by either name, and the English `common_name` is still `Nauru` (#966)
 * Change the English translation of Türkiye (TR) from `Türkiye` to `Turkey`, which also changes its `common_name`. `find_country_by_common_name('Türkiye')` now returns `nil`; `find_country_by_any_name` finds the country by either name. The ISO names are still `Türkiye` and `The Republic of Türkiye` (#920)

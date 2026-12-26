@@ -8,7 +8,7 @@ module ISO3166
 
     # :reek:FeatureEnvy
     def search(query)
-      query = query.to_s if query.is_a?(Symbol)
+      query = query.to_s unless query.nil?
       query = query.upcase if query&.match?(/[a-z]/)
 
       country = new(query)
