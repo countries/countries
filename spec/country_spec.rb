@@ -729,6 +729,29 @@ describe ISO3166::Country do
   end
 
   describe 'find_all_by' do
+    it 'should use the current data for a country registered after a previous search' do
+      custom_subdivisions = { 'NS' => { 'name' => 'Newstate', 'translations' => {} } }
+
+      expect(ISO3166::Country.find_all_by(:subdivision_names, 'Newstate')).to be_empty
+      ISO3166::Data.register(alpha2: 'US', iso_short_name: 'Custom', subdivisions: custom_subdivisions)
+      expect(ISO3166::Country.find_all_by(:subdivision_names, 'Newstate').keys).to eq(['US'])
+    end
+
+    it 'should search attributes defined after a previous search' do
+      ISO3166::Country.find_all_by(:alpha2, 'US')
+      ISO3166::Country.define_method(:reversed_alpha2) { alpha2.reverse }
+
+      expect(ISO3166::Country.find_all_by(:reversed_alpha2, 'SU').keys).to eq(['US'])
+    ensure
+      ISO3166::Country.remove_method(:reversed_alpha2)
+    end
+
+    it 'should not search methods inherited from Object' do
+      %i[freeze object_id to_enum].each do |method|
+        expect { ISO3166::Country.find_all_by(method, 'x') }.to raise_error(/Invalid attribute name/)
+      end
+    end
+
     context 'when searchead attribute equals the given value' do
       let(:spain_data) { ISO3166::Country.find_all_by('alpha2', 'ES') }
 

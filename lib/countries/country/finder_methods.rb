@@ -24,9 +24,8 @@ module ISO3166
       attributes, lookup_value = parse_attributes(attribute, val)
 
       ISO3166::Data.cache.select do |_k, value|
-        country = Country.cached_instance(value)
         attributes.any? do |attr|
-          attr_value = value[attr] || country.send(attr)
+          attr_value = value[attr] || new(value).send(attr)
           if attr_value.is_a?(Array)
             attr_value.any? do |v|
               v && lookup_value === cached(v) { parse_value(v) }
@@ -85,11 +84,11 @@ module ISO3166
     end
 
     def searchable_attribute?(attribute)
-      searchable_attributes.include?(attribute.to_sym)
-    end
+      return true if attribute == :any_name
+      return false if UNSEARCHABLE_METHODS.include?(attribute) || !method_defined?(attribute)
 
-    def searchable_attributes
-      @_searchable_attributes ||= (instance_methods - UNSEARCHABLE_METHODS + %i[any_name]).freeze
+      # Methods inherited from Object, such as +freeze+ or +object_id+, are not country attributes
+      !Object.ancestors.include?(instance_method(attribute).owner)
     end
   end
 end
