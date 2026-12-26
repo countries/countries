@@ -2,15 +2,12 @@ name: Tests
 
 on:
   pull_request:
-    paths-ignore:
-      - 'README.md'
-      - 'CHANGELOG.md'
   push:
     branches:
       - master
-    paths-ignore:
-      - 'README.md'
-      - 'CHANGELOG.md'
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -20,16 +17,18 @@ jobs:
       matrix:
         ruby: [3.2, 3.3, 3.4, '4.0', '4.1']
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Set up Ruby ${{ matrix.ruby }}
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
       with:
         ruby-version: ${{ matrix.ruby }}
         bundler-cache: true
     - name: Run tests
       run: bundle exec rake
 
-    - uses: qltysh/qlty-action/coverage@v2
+    - uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
       with:
           token: ${{ secrets.QLTY_TOKEN }}
           files: coverage/.resultset.json
