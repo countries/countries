@@ -30,17 +30,27 @@ module ISO3166
       # Overriding an existing country will also remove it from the internal management of translations.
       def register(data)
         alpha2 = data[:alpha2].upcase
-        @registered_data[alpha2] = deep_stringify_keys(data.except('translations', :translations))
+        country_data = deep_stringify_keys(data.except('translations', :translations))
         translations = (data['translations'] || data[:translations] || {}).transform_keys(&:to_sym)
-        @registered_data[alpha2]['translations'] = Translations.new.merge(translations)
-        @cache = cache.merge(@registered_data)
+        country_data['translations'] = Translations.new.merge(translations)
+
+        synchronized do
+          @registered_data[alpha2] = country_data
+          # An empty cache is left empty, so that loading it still brings in the built-in countries
+          @cache = @cache.merge(@registered_data) unless @cache.empty?
+        end
+        cache
       end
 
       # Removes a country from the loaded data
       def unregister(alpha2)
         alpha2 = alpha2.to_s.upcase
-        @cache.delete(alpha2)
-        @registered_data.delete(alpha2)
+        synchronized do
+          # Replaced rather than changed in place, as other threads may be reading them
+          @cache = @cache.except(alpha2)
+          @loaded_country_codes -= [alpha2]
+          @registered_data.delete(alpha2)
+        end
       end
 
       def cache

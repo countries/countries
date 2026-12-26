@@ -127,6 +127,18 @@ describe ISO3166::Data do
     expect(ISO3166::Country.new('XX')).to be_nil
   end
 
+  it 'can load another locale after a built-in country is unregistered' do
+    ISO3166.configuration.locales = %i[en]
+    ISO3166::Data.cache
+    ISO3166::Data.unregister('US')
+    ISO3166.configuration.locales = %i[en fr]
+
+    expect(ISO3166::Country['FR'].translations.keys).to eq %i[en fr]
+    expect(ISO3166::Country['US']).to be_nil
+  ensure
+    ISO3166.reset
+  end
+
   it 'skips the locale diff once mixed-case locales are loaded' do
     ISO3166.configuration.locales = %i[en pt-BR]
     expect(ISO3166::Country.new('BR').translation('pt-BR')).to eq 'Brasil'
