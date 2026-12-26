@@ -119,3 +119,9 @@ name = "yamllint"
 
 [[plugin]]
 name = "zizmor"
+
+# Repeated strings are fine in specs.
+[[triage]]
+match.rules = ["radarlint-ruby:ruby:S1192"]
+match.file_patterns = ["spec/**"]
+set.ignored = true
