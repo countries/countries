@@ -100,7 +100,8 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
     translations
   end
 
-  1.upto(2) do |number|
+  # Country.translations takes the lock once, so that is the only release to interrupt it after
+  [1].each do |number|
     it "returns translations when a built-in country is unregistered after lock release #{number}" do
       ISO3166::Data.cache
       translations = translations_interrupted_after(number) { ISO3166::Data.unregister('US') }
