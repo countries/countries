@@ -56,15 +56,11 @@ module ISO3166
     end
 
     # :reek:UtilityFunction
-    # :reek:FeatureEnvy
     def translations(locale = :en)
       locale = locale.to_sym if locale.is_a?(String)
       locale = locale.downcase if locale.match?(/[A-Z]/)
 
-      file_path = ISO3166::Data.datafile_path(%W[locales #{locale}.json])
-      translations = JSON.parse(File.read(file_path))
-
-      translations.merge(custom_countries_translations(locale))
+      ISO3166::Data.translations(locale)
     end
 
     # @param query_val [String] A value to query using `query_method`
@@ -114,20 +110,6 @@ module ISO3166
       return @_parsed_values_cache[value] if @_parsed_values_cache[value]
 
       @_parsed_values_cache[value] = yield
-    end
-
-    private
-
-    # :reek:UtilityFunction
-    def custom_countries_translations(locale)
-      custom_countries = {}
-      (ISO3166::Data.codes - ISO3166::Data.loaded_codes).each do |code|
-        country = ISO3166::Country[code]
-        translation = country.translations[locale] || country.iso_short_name
-        custom_countries[code] = translation
-      end
-
-      custom_countries
     end
   end
 end
