@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 * Change the UAE nationality from `Emirian` to `Emirati`. After the cache is rebuilt, `ISO3166::Country.find_country_by_nationality('Emirian')` returns `nil`. Use `find_country_by_nationality('Emirati')` or look up the country by code with `ISO3166::Country['AE']`.
+* Change Nauru's ISO names to `Naoero` and `The Republic of Naoero`. `find_country_by_iso_short_name('Nauru')` now returns `nil`; `find_country_by_any_name` finds the country by either name, and the English `common_name` is still `Nauru` (#966)
+* Change the English translation of Türkiye (TR) from `Türkiye` to `Turkey`, which also changes its `common_name`. `find_country_by_common_name('Türkiye')` now returns `nil`; `find_country_by_any_name` finds the country by either name. The ISO names are still `Türkiye` and `The Republic of Türkiye` (#920)
+* Change the nationality of the Åland Islands (AX) from `Swedish` to `Finnish` (#944)
+* Update phone number lengths: Benin (BJ) (#971), DR Congo (CD), Côte d'Ivoire (CI), Mauritania (MR) and Malawi (MW) (#952), Somalia (SO) (#954), and South Korea (KR), which now also allows 10-digit numbers and 1-digit area codes (#976)
+* Add `La Réunion` to the unofficial names of Réunion (RE) (#950)
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
 * Anchor `postal_code_format` with `\z` instead of `\Z` so the generated regex no longer accepts a trailing newline (e.g. `"123456\n"` is now correctly rejected). Fixes #902
 * `ISO3166::Data.register` no longer mutates the `translations` hash passed by the caller (it was transforming the caller's keys to symbols in place)
