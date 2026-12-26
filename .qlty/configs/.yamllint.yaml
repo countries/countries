@@ -1,14 +1,7 @@
 # Checks that the YAML is correct, not how it's formatted.
-extends: default
-
 rules:
-  brackets: disable
-  comments: disable
-  document-start: disable
-  empty-lines: disable
-  indentation: disable
-  line-length: disable
-  new-line-at-end-of-file: disable
+  anchors: enable
+  key-duplicates: enable
   # Catches an unquoted NO (Norway), which YAML can read as false.
   truthy:
     ignore: .github/workflows/*
