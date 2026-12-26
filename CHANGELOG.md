@@ -5,6 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+* From now on, support for end-of-life Ruby versions will be dropped in minor releases instead of major ones. See [Versioning](https://github.com/countries/countries/blob/master/README.md#versioning)
 * Change the UAE nationality from `Emirian` to `Emirati`. After the cache is rebuilt, `ISO3166::Country.find_country_by_nationality('Emirian')` returns `nil`. Use `find_country_by_nationality('Emirati')` or look up the country by code with `ISO3166::Country['AE']`.
 * Change Nauru's ISO names to `Naoero` and `The Republic of Naoero`. `find_country_by_iso_short_name('Nauru')` now returns `nil`; `find_country_by_any_name` finds the country by either name, and the English `common_name` is still `Nauru` (#966)
 * Change the English translation of Türkiye (TR) from `Türkiye` to `Turkey`, which also changes its `common_name`. `find_country_by_common_name('Türkiye')` now returns `nil`; `find_country_by_any_name` finds the country by either name. The ISO names are still `Türkiye` and `The Republic of Türkiye` (#920)
