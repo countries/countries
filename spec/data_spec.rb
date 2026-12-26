@@ -120,6 +120,64 @@ describe ISO3166::Data do
     end
   end
 
+  it 'finds registered countries until they are unregistered' do
+    ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country')
+    expect(ISO3166::Country.new('XX').iso_short_name).to eq 'Custom Country'
+    ISO3166::Data.unregister('XX')
+    expect(ISO3166::Country.new('XX')).to be_nil
+  end
+
+  it 'skips the locale diff once mixed-case locales are loaded' do
+    ISO3166.configuration.locales = %i[en pt-BR]
+    expect(ISO3166::Country.new('BR').translation('pt-BR')).to eq 'Brasil'
+    expect(ISO3166::Data).not_to receive(:locales_to_load)
+    ISO3166::Country.new('BR').data
+  end
+
+  it 'finds no country for an unknown code without syncing the locales' do
+    ISO3166.configuration.locales = %i[en]
+    ISO3166::Data.update_cache
+    ISO3166.configuration.locales = %i[en de]
+    expect(ISO3166::Country.new('ZZ')).to be_nil
+    expect(ISO3166.configuration.loaded_locales).to eq %i[en]
+  end
+
+  it 'reads the default locales outside the lock' do
+    ISO3166.reset
+    allow(ISO3166.configuration).to receive(:default_locales) do
+      ISO3166::Data.codes
+      %i[en]
+    end
+    expect(ISO3166::Country.new('US').translation(:en)).to eq 'United States'
+  ensure
+    ISO3166.reset
+  end
+
+  it 'loads the locales again after loaded_locales is emptied' do
+    ISO3166.configuration.locales = %i[en]
+    ISO3166::Data.update_cache
+    ISO3166.configuration.loaded_locales = []
+    ISO3166::Data.update_cache
+    expect(ISO3166.configuration.loaded_locales).to eq %i[en]
+  end
+
+  it 'syncs locales again after the configuration object is replaced' do
+    ISO3166.configuration.locales = %i[en]
+    ISO3166::Country.new('US')
+    ISO3166.configuration = ISO3166::Configuration.new
+    ISO3166.configuration.locales = %i[de]
+    expect(ISO3166::Country.new('US').translation(:de)).to eq 'Vereinigte Staaten'
+  ensure
+    ISO3166.reset
+  end
+
+  it 'loads locales appended in place to the configured locales' do
+    ISO3166.configuration.locales = %i[en]
+    ISO3166::Data.update_cache
+    ISO3166.configuration.locales << :de
+    expect(ISO3166::Country.new('US').translation(:de)).to eq 'Vereinigte Staaten'
+  end
+
   it 'locales will load prior to return results' do
     ISO3166.configuration.locales = %i[es de en]
     ISO3166::Data.update_cache

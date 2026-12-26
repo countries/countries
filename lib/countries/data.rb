@@ -62,6 +62,11 @@ module ISO3166
         cached_codes
       end
 
+      # Like +codes.include?+, without building the array or syncing the locales
+      def code?(alpha2)
+        load_data!.key?(alpha2)
+      end
+
       def update_cache
         load_data!
         sync_translations!
@@ -117,10 +122,6 @@ module ISO3166
       # Codes that we have translations for in dataset
       def internal_codes
         @loaded_country_codes - @registered_data.keys
-      end
-
-      def cache_flush_required?
-        !locales_to_load.empty? || !locales_to_remove.empty?
       end
 
       def load_translations(locale)
