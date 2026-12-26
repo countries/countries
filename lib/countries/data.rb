@@ -35,15 +35,17 @@ module ISO3166
         translations = (data['translations'] || data[:translations] || {}).transform_keys(&:to_sym)
         @registered_data[alpha2]['translations'] = Translations.new.merge(translations)
         @cache = cache.merge(@registered_data)
-        synchronized { @translations_cache = {} }
+        clear_translations_cache
+        @cache
       end
 
       # Removes a country from the loaded data
       def unregister(alpha2)
         alpha2 = alpha2.to_s.upcase
         @cache.delete(alpha2)
-        @registered_data.delete(alpha2)
-        synchronized { @translations_cache = {} }
+        removed = @registered_data.delete(alpha2)
+        clear_translations_cache
+        removed
       end
 
       def cache
@@ -56,8 +58,8 @@ module ISO3166
           @cache = {}
           @subdivisions = {}
           @registered_data = {}
-          ISO3166.configuration.loaded_locales = []
           @translations_cache = {}
+          ISO3166.configuration.loaded_locales = []
         end
       end
 
@@ -94,6 +96,10 @@ module ISO3166
       end
 
       private
+
+      def clear_translations_cache
+        synchronized { @translations_cache = {} }
+      end
 
       def load_data!
         # Check inside the lock, or a second thread could replace data that already has translations

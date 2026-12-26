@@ -127,6 +127,12 @@ describe ISO3166::Data do
     expect(ISO3166::Country.new('XX')).to be_nil
   end
 
+  it 'returns from register and unregister what they returned before the translations cache' do
+    expect(ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country')).to include('XX', 'US')
+    expect(ISO3166::Data.unregister('XX')).to include('iso_short_name' => 'Custom Country')
+    expect(ISO3166::Data.unregister('XX')).to be_nil
+  end
+
   it 'skips the locale diff once mixed-case locales are loaded' do
     ISO3166.configuration.locales = %i[en pt-BR]
     expect(ISO3166::Country.new('BR').translation('pt-BR')).to eq 'Brasil'
