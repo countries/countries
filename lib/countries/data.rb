@@ -34,18 +34,14 @@ module ISO3166
         @registered_data[alpha2] = deep_stringify_keys(data.except('translations', :translations))
         translations = (data['translations'] || data[:translations] || {}).transform_keys(&:to_sym)
         @registered_data[alpha2]['translations'] = Translations.new.merge(translations)
-        merged = @cache = cache.merge(@registered_data)
-        clear_translations_cache
-        merged
+        @cache = cache.merge(@registered_data)
       end
 
       # Removes a country from the loaded data
       def unregister(alpha2)
         alpha2 = alpha2.to_s.upcase
         @cache.delete(alpha2)
-        removed = @registered_data.delete(alpha2)
-        clear_translations_cache
-        removed
+        @registered_data.delete(alpha2)
       end
 
       def cache
@@ -85,10 +81,14 @@ module ISO3166
       end
 
       # Country names in a locale, keyed by alpha2, with the registered countries included.
-      # Built once per locale, and again after +register+, +unregister+ or +reset+.
-      # The hash is the caller's own copy; the names are shared with the cache, and frozen.
+      # The names from the locale file are read once per locale, and again after +reset+.
+      # The names of the registered countries are read on every call, as they can change at any time.
+      # The hash is the caller's own; the names in it are frozen.
       def translations(locale)
-        synchronized { @translations_cache[locale] ||= build_translations(locale) }.dup
+        synchronized do
+          names = @translations_cache[locale] ||= bundled_translations(locale)
+          names.merge(registered_translations(locale))
+        end
       end
 
       def datafile_path(file_array)
@@ -96,10 +96,6 @@ module ISO3166
       end
 
       private
-
-      def clear_translations_cache
-        synchronized { @translations_cache = {} }
-      end
 
       def load_data!
         # Check inside the lock, or a second thread could replace data that already has translations
@@ -116,17 +112,18 @@ module ISO3166
       end
 
       # Call with the lock held. An unknown locale raises, so it is never cached
-      def build_translations(locale)
+      def bundled_translations(locale)
         names = JSON.parse(File.binread(datafile_path(['locales', "#{locale}.json"])))
-        names.each_value(&:freeze)
-        names.merge!(registered_translations(locale)).freeze
+        names.each_value(&:freeze).freeze
       end
 
-      # Names of the registered countries that are not in the dataset.
+      # Call with the lock held. Names of the registered countries that are not in the dataset.
       # Frozen copies, so the strings passed to +register+ stay as the caller left them
       def registered_translations(locale)
+        return {} if @registered_data.empty?
+
         data = loaded_data
-        (data.keys - @loaded_country_codes).filter_map do |alpha2|
+        (@registered_data.keys - @loaded_country_codes).filter_map do |alpha2|
           # +unregister+ deletes without the lock, so the code may be gone by now
           country = data[alpha2] or next
           name = country['translations'][locale] || country['iso_short_name']

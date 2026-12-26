@@ -781,6 +781,13 @@ describe ISO3166::Country do
           expect(subclass.translations['XX']).to eq('Custom Country')
         end
 
+        it 'should show a registered name changed after the cache was warmed' do
+          ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country', translations: { 'en' => 'Old' })
+          expect(ISO3166::Country.translations['XX']).to eq('Old')
+          ISO3166::Country['XX'].translations[:en] = 'New'
+          expect(ISO3166::Country.translations['XX']).to eq('New')
+        end
+
         it 'should fall back to the short name of a registered country without the locale' do
           ISO3166::Data.register(alpha2: 'XX', iso_short_name: 'Custom Country', translations: { 'en' => 'Custom' })
           expect(ISO3166::Country.translations('pt')['XX']).to eq('Custom Country')
