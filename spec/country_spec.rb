@@ -172,6 +172,24 @@ describe ISO3166::Country do
     it 'should return its first local name' do
       expect(country.local_name).to eq('België')
     end
+
+    context 'when only English is loaded' do
+      it 'should return the local names of a country from Country.all' do
+        belgium = ISO3166::Country.all.find { |c| c.alpha2 == 'BE' }
+
+        expect(belgium.local_names).to eq(%w[België Belgique Belgien])
+      end
+
+      it 'should return the local names of a country from a finder' do
+        expect(ISO3166::Country.find_country_by_alpha3('BEL').local_names).to eq(%w[België Belgique Belgien])
+      end
+
+      it 'should return the local names of every country from Country.all' do
+        local_names = ISO3166::Country.all.to_h { |c| [c.alpha2, c.local_name] }
+
+        expect(local_names).to include('DE' => 'Deutschland', 'FR' => 'France', 'JP' => '日本')
+      end
+    end
   end
 
   context 'with Brazil' do
