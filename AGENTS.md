@@ -21,8 +21,9 @@ Requires Ruby >= 3.2. `money` and `tzinfo` are optional integrations but are in 
 Source of truth is YAML, runtime reads JSON:
 
 - **Edit** `lib/countries/data/countries/<ALPHA2>.yaml`, `lib/countries/data/subdivisions/<ALPHA2>.yaml`, or `lib/countries/data/translations/countries-<locale>.yaml`.
-- **Never hand-edit `lib/countries/cache/**/*`** (`countries.json` + `locales/<locale>.json`). These are generated. PRs touching them will be rejected.
+- **Never hand-edit `lib/countries/cache/**/*`** (`countries.json` + `locales/<locale>.json`). These are generated.
 - Run `bundle exec rake update_cache` to regenerate the JSON cache from YAML. This is what the runtime actually loads.
+- **PRs that change country or translation YAML must include the regenerated cache**, or specs for the new data fail in CI. If the cache conflicts with `master`, merge `master` and run the task again instead of resolving it by hand.
 
 So the contract is: YAML is human-edited → `update_cache` → JSON cache → loaded at runtime. The 249 country YAMLs and ~200 subdivision YAMLs are the actual content of this project.
 
