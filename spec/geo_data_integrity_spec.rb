@@ -44,15 +44,7 @@ module GeoData
   # Subdivisions sharing their parent country's exact point.
   SHARES_COUNTRY_POINT = {
     'BQ-BO' => 'legitimate: Bonaire is effectively the whole of BQ',
-    'UM-79' => 'legitimate: the UM country record itself uses Wake Island',
-    'ID-ML' => 'gap: no coordinate in any available source',
-    'KZ-SHY' => 'gap: no coordinate in any available source',
-    'SL-NW' => 'gap: no coordinate in any available source',
-    'UG-126' => 'gap: no coordinate in any available source',
-    'UG-235' => 'gap: no coordinate in any available source',
-    'UG-236' => 'gap: no coordinate in any available source',
-    'UG-333' => 'gap: no coordinate in any available source',
-    'UG-432' => 'gap: no coordinate in any available source'
+    'UM-79' => 'legitimate: the UM country record itself uses Wake Island'
   }.freeze
 
   module_function

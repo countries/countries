@@ -22,6 +22,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * `ISO3166::Country.new` and `ISO3166::Country[]` check the code with a hash lookup and skip the locale diff when the configured locales are already loaded, in the same order (9 to 2 objects allocated per lookup)
 * Build each country's `translated_names` once per locale change instead of once per loaded locale, under a single lock (syncing 92 locales allocates 4.8 MB instead of 15.6 MB). Each sync that loads or unloads a locale now replaces `ISO3166.configuration.loaded_locales` with the configured locales, in their order (downcased), instead of appending them in load order. Reordering the configured locales alone still triggers no sync
 * Fix geo data for 79 subdivisions: 67 had coordinates in the wrong place (another country, or their own country's centre) and 12 had wrong or unusable bounding boxes. Bounding boxes with no reliable replacement were removed, so `min_latitude`, `max_latitude`, `min_longitude` and `max_longitude` are no longer present for some subdivisions
+* Fix geo data for eight more subdivisions that used their country's centre point and bounding box: Maluku Islands (`ID-ML`), Shymkent (`KZ-SHY`), North Western (`SL-NW`), and Kasanda, Bugweri, Kapelebyong, Kwania and Kikuube (`UG-126`, `UG-235`, `UG-236`, `UG-333`, `UG-432`). They no longer have a bounding box. Fixes #995
 
 ## [8.1.0](https://github.com/countries/countries/releases/tag/v8.1.0') (2026/01/02 09:14 +00:00)
 
