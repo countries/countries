@@ -48,12 +48,17 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
     expect(ISO3166::Country['US'].translations).to_not be_nil
   end
 
-  # Whether the block, run in another thread, only finishes once this thread releases the lock
+  def registry_codes
+    %i[@cache @registered_data].map { |name| ISO3166::Data.instance_variable_get(name).keys }
+  end
+
+  # Whether the block, run in another thread, neither finishes nor changes the data until this thread releases the lock
   def waits_for_lock?(&block)
     thread = nil
     waiting = ISO3166::Data.send(:synchronized) do
+      codes = registry_codes
       thread = Thread.new(&block)
-      thread.join(0.2).nil?
+      thread.join(0.2).nil? && registry_codes == codes
     end
     thread.join
     waiting
@@ -80,7 +85,18 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
     expect(ISO3166::Country.codes).to include('US', 'XX')
   end
 
+  it 'returns translations when a built-in country is unregistered meanwhile' do
+    allow(ISO3166::Data).to receive(:loaded_codes).and_wrap_original do |original|
+      ISO3166::Data.unregister('US')
+      original.call
+    end
+
+    expect(ISO3166::Country.translations('fr')).to include('FR' => 'France')
+  end
+
   after do
+    ISO3166::Data.reset
+
     if Thread.respond_to?(:report_on_exception)
       Thread.report_on_exception = @report_on_exception_value
     end
