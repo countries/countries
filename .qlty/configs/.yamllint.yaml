@@ -1,0 +1,7 @@
+# Checks that the YAML is correct, not how it's formatted.
+rules:
+  anchors: enable
+  key-duplicates: enable
+  # Catches an unquoted NO (Norway), which YAML can read as false.
+  truthy:
+    ignore: .github/workflows/*

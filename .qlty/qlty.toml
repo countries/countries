@@ -87,21 +87,10 @@ default = true
 name = "actionlint"
 
 [[plugin]]
-name = "brakeman"
-
-[[plugin]]
 name = "checkov"
 
 [[plugin]]
-name = "markdownlint"
-version = "0.41.0"
-
-[[plugin]]
 name = "osv-scanner"
-
-[[plugin]]
-name = "prettier"
-mode = "monitor"
 
 [[plugin]]
 name = "radarlint-ruby"
@@ -127,3 +116,12 @@ name = "trufflehog"
 
 [[plugin]]
 name = "yamllint"
+
+[[plugin]]
+name = "zizmor"
+
+# Repeated strings are fine in specs.
+[[triage]]
+match.rules = ["radarlint-ruby:ruby:S1192"]
+match.file_patterns = ["spec/**"]
+set.ignored = true
