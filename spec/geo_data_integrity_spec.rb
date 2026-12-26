@@ -147,8 +147,9 @@ RSpec.describe 'geo data integrity' do
 
     it 'are not degenerate' do
       offenders = GeoData.boxed.select do |sub|
-        (sub[:geo]['max_latitude'].to_f - sub[:geo]['min_latitude'].to_f).abs < 0.001 &&
-          (sub[:geo]['max_longitude'].to_f - sub[:geo]['min_longitude'].to_f).abs < 0.001
+        height = (sub[:geo]['max_latitude'].to_f - sub[:geo]['min_latitude'].to_f).abs
+        width = (sub[:geo]['max_longitude'].to_f - sub[:geo]['min_longitude'].to_f).abs
+        height.zero? || width.zero? || (height < 0.001 && width < 0.001)
       end
       expect(offenders.map { |sub| sub[:code] }).to be_empty
     end
