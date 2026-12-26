@@ -652,12 +652,25 @@ describe ISO3166::Country do
       expect(ISO3166.configuration.locales).to include(:en)
     end
 
-    # common_name mutates the configured locales but does not reload,
-    # so :en is not yet loaded within the same call.
-    it 'returns nil when :en was not already loaded' do
-      ISO3166.configuration.locales = %i[de]
-      ISO3166::Data.reset
-      expect(ISO3166::Country['US'].common_name).to be_nil
+    context 'when English is not loaded' do
+      before do
+        ISO3166.reset
+        ISO3166.configuration.locales = %i[fr]
+      end
+
+      after { ISO3166.reset }
+
+      it 'returns the English name on the first call' do
+        expect(ISO3166::Country['AD'].common_name).to eq('Andorra')
+      end
+
+      it 'returns the English name of every country from Country.all' do
+        expect(ISO3166::Country.all.map(&:common_name)).to all(be_a(String))
+      end
+
+      it 'finds a country by its common name' do
+        expect(ISO3166::Country.find_country_by_common_name('Andorra')).to eq(ISO3166::Country['AD'])
+      end
     end
   end
 
