@@ -12,6 +12,7 @@ module ISO3166
     @registered_data = {}
     @mutex = Mutex.new
     @subdivisions = {}
+    @translations_cache = {}
 
     def initialize(alpha2)
       alpha2 = alpha2.to_s if alpha2.is_a?(Symbol)
@@ -63,6 +64,7 @@ module ISO3166
           @cache = {}
           @subdivisions = {}
           @registered_data = {}
+          @translations_cache = {}
           ISO3166.configuration.loaded_locales = []
         end
       end
@@ -88,6 +90,17 @@ module ISO3166
         @loaded_country_codes
       end
 
+      # Country names in a locale, keyed by alpha2, with the registered countries included.
+      # The names from the locale file are read once per locale, and again after +reset+.
+      # The names of the registered countries are read on every call, as they can change at any time.
+      # The hash is the caller's own; the names in it are frozen.
+      def translations(locale)
+        synchronized do
+          names = @translations_cache[locale] ||= bundled_translations(locale)
+          names.merge(registered_translations(locale))
+        end
+      end
+
       # Data of the registered countries, except those overriding a built-in one
       def custom_countries
         load_data!
@@ -101,14 +114,33 @@ module ISO3166
       private
 
       def load_data!
-        synchronized do
-          # Check inside the lock, or a second thread could replace data that already has translations
-          next @cache unless @cache.empty?
+        # Check inside the lock, or a second thread could replace data that already has translations
+        synchronized { loaded_data }
+      end
 
-          @cache = load_cache %w[countries.json]
-          @loaded_country_codes = @cache.keys
-          @cache = @cache.merge(@registered_data)
-          @cache
+      # Call with the lock held
+      def loaded_data
+        return @cache unless @cache.empty?
+
+        @cache = load_cache %w[countries.json]
+        @loaded_country_codes = @cache.keys
+        @cache = @cache.merge(@registered_data)
+      end
+
+      # Call with the lock held. An unknown locale raises, so it is never cached
+      def bundled_translations(locale)
+        names = JSON.parse(File.binread(datafile_path(['locales', "#{locale}.json"])))
+        names.each_value(&:freeze).freeze
+      end
+
+      # Call with the lock held. Names of the custom countries.
+      # Frozen copies, so the strings passed to +register+ stay as the caller left them
+      def registered_translations(locale)
+        return {} if @registered_data.empty?
+
+        loaded_data
+        @registered_data.except(*@loaded_country_codes).transform_values do |country|
+          (country['translations'][locale] || country['iso_short_name']).dup.freeze
         end
       end
 
