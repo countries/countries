@@ -54,7 +54,6 @@ module ISO3166
           @subdivisions = {}
           @registered_data = {}
           ISO3166.configuration.loaded_locales = []
-          ISO3166::Country.reset_country_cache
         end
       end
 
@@ -81,9 +80,10 @@ module ISO3166
       private
 
       def load_data!
-        return @cache unless load_required?
-
         synchronized do
+          # Check inside the lock, or a second thread could replace data that already has translations
+          next @cache unless @cache.empty?
+
           @cache = load_cache %w[countries.json]
           @loaded_country_codes = @cache.keys
           @cache = @cache.merge(@registered_data)
@@ -105,10 +105,6 @@ module ISO3166
 
       def synchronized(&)
         @mutex.synchronize(&)
-      end
-
-      def load_required?
-        synchronized { @cache.empty? }
       end
 
       def cached_codes
