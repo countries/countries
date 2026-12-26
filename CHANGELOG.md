@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Add `La Réunion` to the unofficial names of Réunion (RE) (#950)
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
 * Update VAT rates: Nigeria (NG) standard 7.5% and Israel (IL) standard 18%; Austria (AT) reduced 10% and 13%, super reduced 4.9%, parking 13%; Cyprus (CY) super reduced 3%; Finland (FI) reduced 10% and 13.5%; Italy (IT) and Latvia (LV) additional reduced 5%; Lithuania (LT) reduced 5% and 12%; Luxembourg (LU) parking 14%; Malta (MT) parking 12%; Slovenia (SI) additional reduced 5%; Ukraine (UA) additional reduced 14%
+* Update official languages: add Dari (`fa`) in Afghanistan, Tamazight (`zgh`) in Morocco, Māori (`mi`) in New Zealand, Palauan (`pau`) in Palau, Chinese (`zh`) in Singapore and Tetum (`tet`) in Timor-Leste; remove Armenian (`hy`) in Azerbaijan and Cyprus, French (`fr`) in Lebanon and Mauritania, and Afrikaans (`af`) in Namibia, which stay in `languages_spoken`
 * Anchor `postal_code_format` with `\z` instead of `\Z` so the generated regex no longer accepts a trailing newline (e.g. `"123456\n"` is now correctly rejected). Fixes #902
 * Fix `local_names` and `local_name` returning `nil` for countries from `ISO3166::Country.all` and the `find_*` methods when the translations for the country's languages were not loaded yet
 * `ISO3166::Data.register` no longer mutates the `translations` hash passed by the caller (it was transforming the caller's keys to symbols in place)

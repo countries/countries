@@ -876,6 +876,17 @@ describe ISO3166::Country do
     end
   end
 
+  describe 'languages_official' do
+    {
+      'AF' => %w[ps uz tk fa], 'AZ' => %w[az], 'CY' => %w[el tr], 'LB' => %w[ar], 'MA' => %w[ar zgh], 'MR' => %w[ar],
+      'NA' => %w[en], 'NZ' => %w[en mi], 'PW' => %w[en pau], 'SG' => %w[en ms ta zh], 'TL' => %w[pt tet]
+    }.each do |alpha2, languages|
+      it "should be #{languages.join(', ')} for #{alpha2}" do
+        expect(ISO3166::Country.new(alpha2).languages_official).to eq(languages)
+      end
+    end
+  end
+
   describe 'start_of_week' do
     it 'should start the week on Sunday in the US territories that CLDR lists with the US' do
       %w[AS GU PR UM VI].each do |alpha2|
