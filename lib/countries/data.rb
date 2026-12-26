@@ -54,7 +54,6 @@ module ISO3166
           @subdivisions = {}
           @registered_data = {}
           ISO3166.configuration.loaded_locales = []
-          ISO3166::Country.reset_country_cache
         end
       end
 
@@ -86,9 +85,10 @@ module ISO3166
       private
 
       def load_data!
-        return @cache unless load_required?
-
         synchronized do
+          # Check inside the lock, or a second thread could replace data that already has translations
+          next @cache unless @cache.empty?
+
           @cache = load_cache %w[countries.json]
           @loaded_country_codes = @cache.keys
           @cache = @cache.merge(@registered_data)
@@ -99,21 +99,20 @@ module ISO3166
       def sync_translations!
         return unless cache_flush_required?
 
-        locales_to_remove.each do |locale|
-          unload_translations(locale)
-        end
+        synchronized do
+          # Read the configuration once: locales assigned meanwhile are left to the next sync
+          configuration = ISO3166.configuration
+          requested = downcase_locales(configuration.locales)
+          loaded = downcase_locales(configuration.loaded_locales)
+          next if (requested - loaded).empty? && (loaded - requested).empty?
 
-        locales_to_load.each do |locale|
-          load_translations(locale)
+          update_translations(loaded - requested, requested - loaded)
+          configuration.loaded_locales.replace(requested)
         end
       end
 
       def synchronized(&)
         @mutex.synchronize(&)
-      end
-
-      def load_required?
-        synchronized { @cache.empty? }
       end
 
       def cached_codes
@@ -126,33 +125,7 @@ module ISO3166
       end
 
       def load_translations(locale)
-        synchronized do
-          locale_names = load_cache(['locales', "#{locale}.json"])
-          internal_codes.each do |alpha2|
-            load_alpha2_translation_for_locale(alpha2, locale, locale_names)
-          end
-          ISO3166.configuration.loaded_locales << locale
-        end
-      end
-
-      def load_alpha2_translation_for_locale(alpha2, locale, locale_names)
-        @cache[alpha2]['translations'] ||= Translations.new
-        @cache[alpha2]['translations'][locale] = locale_names[alpha2].freeze
-        @cache[alpha2]['translated_names'] = @cache[alpha2]['translations'].values.freeze
-      end
-
-      def unload_translations(locale)
-        synchronized do
-          internal_codes.each do |alpha2|
-            unload_alpha2_translation_for_locale(alpha2, locale)
-          end
-          ISO3166.configuration.loaded_locales.delete(locale)
-        end
-      end
-
-      def unload_alpha2_translation_for_locale(alpha2, locale)
-        @cache[alpha2]['translations'].delete(locale)
-        @cache[alpha2]['translated_names'] = @cache[alpha2]['translations'].values.freeze
+        load_cache(['locales', "#{locale}.json"])
       end
 
       def load_cache(file_array)

@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+* `ISO3166::Country.search` (and the `[]` shortcut) now converts any non-`nil` query to a string instead of raising `NoMethodError` for non-String/Symbol arguments. For example, `Country[840]` now returns `nil` (no country has code `"840"`), while an object whose `to_s` is a known code, such as `Pathname.new("US")`, finds that country
+* Change the UAE nationality from `Emirian` to `Emirati`. After the cache is rebuilt, `ISO3166::Country.find_country_by_nationality('Emirian')` returns `nil`. Use `find_country_by_nationality('Emirati')` or look up the country by code with `ISO3166::Country['AE']`.
+* Change Nauru's ISO names to `Naoero` and `The Republic of Naoero`. `find_country_by_iso_short_name('Nauru')` now returns `nil`; `find_country_by_any_name` finds the country by either name, and the English `common_name` is still `Nauru` (#966)
+* Change the English translation of Türkiye (TR) from `Türkiye` to `Turkey`, which also changes its `common_name`. `find_country_by_common_name('Türkiye')` now returns `nil`; `find_country_by_any_name` finds the country by either name. The ISO names are still `Türkiye` and `The Republic of Türkiye` (#920)
+* Change the nationality of the Åland Islands (AX) from `Swedish` to `Finnish` (#944)
+* Update phone number lengths: Benin (BJ) (#971), DR Congo (CD), Côte d'Ivoire (CI), Mauritania (MR) and Malawi (MW) (#952), Somalia (SO) (#954), and South Korea (KR), which now also allows 10-digit numbers and 1-digit area codes (#976)
+* Add `La Réunion` to the unofficial names of Réunion (RE) (#950)
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
 * Anchor `postal_code_format` with `\z` instead of `\Z` so the generated regex no longer accepts a trailing newline (e.g. `"123456\n"` is now correctly rejected). Fixes #902
 * `ISO3166::Data.register` no longer mutates the `translations` hash passed by the caller (it was transforming the caller's keys to symbols in place)
@@ -12,6 +19,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Philippines: add Maguindanao del Norte (MGN) and Maguindanao del Sur (MGS), and rename Compostela Valley (COM) to Davao de Oro
 * Add the four Indonesian provinces created in 2022: Papua Barat Daya (PD), Papua Pegunungan (PE), Papua Selatan (PS) and Papua Tengah (PT)
 * `ISO3166::Country.new` and `ISO3166::Country[]` check the code with a hash lookup and skip the locale diff when the configured locales are already loaded, in the same order (9 to 2 objects allocated per lookup)
+* Build each country's `translated_names` once per locale change instead of once per loaded locale, under a single lock (syncing 92 locales allocates 4.8 MB instead of 15.6 MB). Each sync that loads or unloads a locale now replaces `ISO3166.configuration.loaded_locales` with the configured locales, in their order (downcased), instead of appending them in load order. Reordering the configured locales alone still triggers no sync
+* Fix geo data for 79 subdivisions: 67 had coordinates in the wrong place (another country, or their own country's centre) and 12 had wrong or unusable bounding boxes. Bounding boxes with no reliable replacement were removed, so `min_latitude`, `max_latitude`, `min_longitude` and `max_longitude` are no longer present for some subdivisions
 
 ## [8.1.0](https://github.com/countries/countries/releases/tag/v8.1.0') (2026/01/02 09:14 +00:00)
 
@@ -299,7 +308,7 @@ Changing CHANGELOG entry format to use GitHub's generated release notes.
 **Breaking Changes**
 
 - Drop support for Ruby 2.5 and 2.6. (EOL in 2021-03-31 and 2022-03-31, respectively)
-- Remove deprecated attributes and add new `#find_by_any_name` finder, see https://github.com/countries/countries#upgrading-to-42-and-5x for details
+- Remove deprecated attributes and add new `#find_by_any_name` finder, see https://github.com/countries/countries/blob/master/UPGRADE.md#upgrading-to-42-and-5x for details
 
 **Merged pull requests:**
 
@@ -337,7 +346,7 @@ Changing CHANGELOG entry format to use GitHub's generated release notes.
 
 **Deprecations**
 
-- `Country#name`, `Country#names` and the finders using these attributes. See README ('Upgrading to 4.2 and 5.x')
+- `Country#name`, `Country#names` and the finders using these attributes. See UPGRADE.md ('Upgrading to 4.2 and 5.x')
 - `latitude_dec` and `longitude_dec` attributes
 
 **Merged pull requests:**
