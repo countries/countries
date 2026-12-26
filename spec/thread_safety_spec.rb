@@ -85,17 +85,37 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
     expect(ISO3166::Country.codes).to include('US', 'XX')
   end
 
-  it 'returns translations when a built-in country is unregistered meanwhile' do
-    allow(ISO3166::Data).to receive(:loaded_codes).and_wrap_original do |original|
-      ISO3166::Data.unregister('US')
-      original.call
+  # Runs the block once, right after the lock is released for the given time
+  def after_lock_release(number)
+    releases = 0
+    allow(ISO3166::Data).to receive(:synchronized).and_wrap_original do |synchronized, &block|
+      result = synchronized.call(&block)
+      releases += 1
+      yield if releases == number
+      result
+    end
+  end
+
+  1.upto(3) do |number|
+    it "returns translations when a built-in country is unregistered after lock release #{number}" do
+      ISO3166::Data.cache
+      after_lock_release(number) { ISO3166::Data.unregister('US') }
+
+      expect(ISO3166::Country.translations('fr')).to include('FR' => 'France', 'US' => 'États-Unis')
     end
 
-    expect(ISO3166::Country.translations('fr')).to include('FR' => 'France')
+    it "returns translations when the data is reset after lock release #{number}" do
+      ISO3166.configuration.locales = %i[en]
+      ISO3166::Data.cache
+      ISO3166::Data.unregister('US')
+      after_lock_release(number) { ISO3166::Data.reset }
+
+      expect(ISO3166::Country.translations('fr')).to include('FR' => 'France', 'US' => 'États-Unis')
+    end
   end
 
   after do
-    ISO3166::Data.reset
+    ISO3166.reset
 
     if Thread.respond_to?(:report_on_exception)
       Thread.report_on_exception = @report_on_exception_value

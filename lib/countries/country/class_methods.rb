@@ -120,9 +120,7 @@ module ISO3166
 
     # :reek:UtilityFunction
     def custom_countries_translations(locale)
-      # Read the built-in codes first: a built-in country unregistered meanwhile must not be taken for a custom one
-      loaded_codes = ISO3166::Data.loaded_codes
-      ISO3166::Data.cache.except(*loaded_codes).transform_values do |data|
+      ISO3166::Data.custom_countries.transform_values do |data|
         country = ISO3166::Country.new(data)
         country.translations[locale] || country.iso_short_name
       end

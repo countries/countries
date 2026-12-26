@@ -88,6 +88,12 @@ module ISO3166
         @loaded_country_codes
       end
 
+      # Data of the registered countries, except those overriding a built-in one
+      def custom_countries
+        load_data!
+        synchronized { @registered_data.except(*@loaded_country_codes) }
+      end
+
       def datafile_path(file_array)
         File.join(*(@cache_dir + file_array))
       end

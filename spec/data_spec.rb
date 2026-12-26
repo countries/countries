@@ -133,6 +133,7 @@ describe ISO3166::Data do
     ISO3166::Data.unregister('US')
     ISO3166.configuration.locales = %i[en fr]
 
+    expect(ISO3166::Data.loaded_codes).to_not include('US')
     expect(ISO3166::Country['FR'].translations.keys).to eq %i[en fr]
     expect(ISO3166::Country['US']).to be_nil
   ensure
