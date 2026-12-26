@@ -893,6 +893,18 @@ describe ISO3166::Country do
         expect(ISO3166::Country.new(alpha2).start_of_week).to eq('sunday'), alpha2
       end
     end
+
+    it 'should start the week on Sunday where both CLDR and glibc do' do
+      %w[AG BR BT BW CO DO ET GT HK HN ID JP KE KH KR LA MM MT MX NI PA PE PH PK PY SG SV TH TW VE WS ZA ZW].each do |alpha2|
+        expect(ISO3166::Country.new(alpha2).start_of_week).to eq('sunday'), alpha2
+      end
+    end
+
+    it 'should start the week on Monday in countries that CLDR does not list' do
+      %w[AE CN DE FR GB NZ].each do |alpha2|
+        expect(ISO3166::Country.new(alpha2).start_of_week).to eq('monday'), alpha2
+      end
+    end
   end
 
   describe 'currency' do
