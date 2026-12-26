@@ -2,6 +2,8 @@
 
 Countries is a collection of all sorts of useful information for every country in the ISO 3166 standard. It contains info for the following standards ISO3166-1 (countries), ISO3166-2 (states/subdivisions), ISO4217 (currency) and E.164 (phone numbers).
 
+The authoritative data sources for this repo are: The [ISO website](https://www.iso.org) for all ISO data; ITU's official documentation for E.164; [Natural Earth](https://www.naturalearthdata.com) for coordinates with [Wikidata](https://www.wikidata.org) as a fallback.
+
 The data used in this gem is also available as git submodules in [YAML](https://github.com/countries/countries-data-yaml) and [JSON](https://github.com/countries/countries-data-json) files.
 
 [![Gem Version](https://badge.fury.io/rb/countries.svg)](https://badge.fury.io/rb/countries) [![Tests](https://github.com/countries/countries/actions/workflows/tests.yml/badge.svg)](https://github.com/countries/countries/actions/workflows/tests.yml)
@@ -55,14 +57,6 @@ To Use
 ```ruby
 gem 'countries', require: 'countries/global'
 ```
-
-## Upgrading to 4.2 and 5.x
-
-Release 4.2.0 introduced changes to name attributes and finders and deprecated several methods to resolve some existing confusion regardign official ISO country names vs. the "common names" that are commonly used.
-
-The 5.0 release removed these deprecated methods and also removed support for Ruby 2.5 and 2.6
-
-Please see [UPGRADE.md](../master/UPGRADE.md) for more information
 
 ## Attribute-Based Finder Methods
 
