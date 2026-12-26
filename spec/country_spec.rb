@@ -716,6 +716,14 @@ describe ISO3166::Country do
     end
   end
 
+  describe 'start_of_week' do
+    it 'should start the week on Sunday in the US territories that CLDR lists with the US' do
+      %w[AS GU PR UM VI].each do |alpha2|
+        expect(ISO3166::Country.new(alpha2).start_of_week).to eq('sunday'), alpha2
+      end
+    end
+  end
+
   describe 'currency' do
     it 'should return an instance of Currency' do
       expect(country.currency).to be_a(Money::Currency)
