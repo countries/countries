@@ -56,14 +56,6 @@ To Use
 gem 'countries', require: 'countries/global'
 ```
 
-## Upgrading to 4.2 and 5.x
-
-Release 4.2.0 introduced changes to name attributes and finders and deprecated several methods to resolve some existing confusion regardign official ISO country names vs. the "common names" that are commonly used.
-
-The 5.0 release removed these deprecated methods and also removed support for Ruby 2.5 and 2.6
-
-Please see [UPGRADE.md](../master/UPGRADE.md) for more information
-
 ## Attribute-Based Finder Methods
 
 You can lookup a country or an array of countries using any of the data attributes via the find\_country\_by_*attribute* dynamic methods:

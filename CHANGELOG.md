@@ -298,7 +298,7 @@ Changing CHANGELOG entry format to use GitHub's generated release notes.
 **Breaking Changes**
 
 - Drop support for Ruby 2.5 and 2.6. (EOL in 2021-03-31 and 2022-03-31, respectively)
-- Remove deprecated attributes and add new `#find_by_any_name` finder, see https://github.com/countries/countries#upgrading-to-42-and-5x for details
+- Remove deprecated attributes and add new `#find_by_any_name` finder, see https://github.com/countries/countries/blob/master/UPGRADE.md#upgrading-to-42-and-5x for details
 
 **Merged pull requests:**
 
@@ -336,7 +336,7 @@ Changing CHANGELOG entry format to use GitHub's generated release notes.
 
 **Deprecations**
 
-- `Country#name`, `Country#names` and the finders using these attributes. See README ('Upgrading to 4.2 and 5.x')
+- `Country#name`, `Country#names` and the finders using these attributes. See UPGRADE.md ('Upgrading to 4.2 and 5.x')
 - `latitude_dec` and `longitude_dec` attributes
 
 **Merged pull requests:**
