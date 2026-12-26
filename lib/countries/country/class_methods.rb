@@ -23,17 +23,7 @@ module ISO3166
       country_code = country_data.to_s
       country_code = country_code.upcase if country_code.match?(/[a-z]/)
 
-      super if codes.include?(country_code)
-    end
-
-    def cached_instance(country_data)
-      @_country_instance_cache ||= {}
-      alpha2 = country_data['alpha2']
-      @_country_instance_cache[alpha2] ||= new(country_data)
-    end
-
-    def reset_country_cache
-      @_country_instance_cache = {}
+      super if ISO3166::Data.code?(country_code)
     end
 
     # :reek:UtilityFunction

@@ -5,7 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+<<<<<<< HEAD
 * From now on, support for end-of-life Ruby versions will be dropped in minor releases instead of major ones. See [Versioning](https://github.com/countries/countries/blob/master/README.md#versioning)
+=======
+* `ISO3166::Country.search` (and the `[]` shortcut) now converts any non-`nil` query to a string instead of raising `NoMethodError` for non-String/Symbol arguments. For example, `Country[840]` now returns `nil` (no country has code `"840"`), while an object whose `to_s` is a known code, such as `Pathname.new("US")`, finds that country
+>>>>>>> origin/master
 * Change the UAE nationality from `Emirian` to `Emirati`. After the cache is rebuilt, `ISO3166::Country.find_country_by_nationality('Emirian')` returns `nil`. Use `find_country_by_nationality('Emirati')` or look up the country by code with `ISO3166::Country['AE']`.
 * Change Nauru's ISO names to `Naoero` and `The Republic of Naoero`. `find_country_by_iso_short_name('Nauru')` now returns `nil`; `find_country_by_any_name` finds the country by either name, and the English `common_name` is still `Nauru` (#966)
 * Change the English translation of Türkiye (TR) from `Türkiye` to `Turkey`, which also changes its `common_name`. `find_country_by_common_name('Türkiye')` now returns `nil`; `find_country_by_any_name` finds the country by either name. The ISO names are still `Türkiye` and `The Republic of Türkiye` (#920)
@@ -18,6 +22,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Update South Korean subdivisions: KR-42 is now `Gangwon-teukbyeoljachido` (강원특별자치도, special self-governing province), KR-45's Korean name is now 전북특별자치도, and KR-50's `name` is the romanized `Sejong`. This changes lookups: `find_subdivision_by_name` no longer finds KR-42 by `Gang'weondo [Kang-won-do]` or `강원도`, or KR-45 by `전라북도`. The former names are kept in `unofficial_names`, which `find_subdivision_by_name` does not search. KR-42's `type` changed from `province` to `special_self-governing_province`, so `subdivisions_of_types(%w[province])` no longer includes it; add `special_self-governing_province` to such filters.
 * Philippines: add Maguindanao del Norte (MGN) and Maguindanao del Sur (MGS), and rename Compostela Valley (COM) to Davao de Oro
 * Add the four Indonesian provinces created in 2022: Papua Barat Daya (PD), Papua Pegunungan (PE), Papua Selatan (PS) and Papua Tengah (PT)
+* `ISO3166::Country.new` and `ISO3166::Country[]` check the code with a hash lookup and skip the locale diff when the configured locales are already loaded, in the same order (9 to 2 objects allocated per lookup)
+* Build each country's `translated_names` once per locale change instead of once per loaded locale, under a single lock (syncing 92 locales allocates 4.8 MB instead of 15.6 MB). Each sync that loads or unloads a locale now replaces `ISO3166.configuration.loaded_locales` with the configured locales, in their order (downcased), instead of appending them in load order. Reordering the configured locales alone still triggers no sync
 * Fix geo data for 79 subdivisions: 67 had coordinates in the wrong place (another country, or their own country's centre) and 12 had wrong or unusable bounding boxes. Bounding boxes with no reliable replacement were removed, so `min_latitude`, `max_latitude`, `min_longitude` and `max_longitude` are no longer present for some subdivisions
 
 ## [8.1.0](https://github.com/countries/countries/releases/tag/v8.1.0') (2026/01/02 09:14 +00:00)

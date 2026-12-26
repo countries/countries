@@ -58,7 +58,7 @@ The existing data predates this decision and does not follow it. It came from a 
 **`ISO3166::Country`** (`lib/countries/country.rb`) is the public object. It's deliberately thin — most attribute accessors are metaprogrammed from `ISO3166::DEFAULT_COUNTRY_HASH` in `lib/countries/structure.rb` (and nested `geo` keys). To add a new country attribute, add the key to `DEFAULT_COUNTRY_HASH`, the data to the YAMLs, and regenerate the cache — accessors appear automatically. `structure.rb` also defines `DEFAULT_SUBDIVISION_HASH`.
 
 Class/finder/conversion behavior is split into mixins under `lib/countries/country/` and `extend`ed/`include`d in `country.rb`:
-- `class_methods.rb` — `.new`, `.all`, `.codes`, instance caching (`cached_instance`), plus the top-level `ISO3166.Country()` coercion helper.
+- `class_methods.rb` — `.new`, `.all`, `.codes`, plus the top-level `ISO3166.Country()` coercion helper.
 - `finder_methods.rb` — dynamic `find_(all_)?(country|countries)_by_<attr>` via `method_missing` (regex `FIND_BY_REGEX`), `find_all_by`, `.search`/`[]`. Searches are case- and accent-insensitive (uses `unaccent`).
 - `conversion_methods.rb`, `emoji.rb`, `country_subdivision_methods.rb`, `currency_methods.rb` (only loaded when `enable_currency_extension!` is called — prepends a module).
 
