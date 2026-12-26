@@ -23,6 +23,7 @@ module GeoData
     'FR-BL' => 'Saint-Barthélemy, overseas collectivity',
     'FR-NC' => 'Nouvelle-Calédonie, sui generis collectivity',
     'GB-IOS' => 'Isles of Scilly, south-west of the GB box',
+    'MA-AOU' => 'Aousserd, Western Sahara; the MA country box excludes EH',
     'MA-LAA' => 'Laâyoune, Western Sahara; the MA country box excludes EH',
     'MA-OUD' => 'Oued ed Dahab, Western Sahara; the MA country box excludes EH',
     'RS-27' => 'Prizren; the RS country box excludes Kosovo',
