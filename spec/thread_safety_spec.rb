@@ -33,6 +33,21 @@ describe 'Accessing ISO3166::Country instances data in multiple threads' do
     expect { create_countries_threaded }.to_not raise_error
   end
 
+  it 'keeps the translations when another thread loads the data first' do
+    interrupted = false
+    # Let another thread load everything as soon as this one first releases the lock
+    allow(ISO3166::Data).to receive(:synchronized).and_wrap_original do |synchronized, &block|
+      result = synchronized.call(&block)
+      unless interrupted
+        interrupted = true
+        Thread.new { ISO3166::Country['US'] }.join
+      end
+      result
+    end
+
+    expect(ISO3166::Country['US'].translations).to_not be_nil
+  end
+
   after do
     if Thread.respond_to?(:report_on_exception)
       Thread.report_on_exception = @report_on_exception_value
