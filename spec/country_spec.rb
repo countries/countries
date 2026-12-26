@@ -1206,6 +1206,13 @@ describe ISO3166::Country do
 
   describe 'finder methods respond_to_missing?' do
     subject { ISO3166::Country.respond_to?(method_name) }
+
+    it 'only includes attributes that can be searched' do
+      expect(ISO3166::Country).to respond_to(:find_country_by_any_name)
+      expect(ISO3166::Country).not_to respond_to(:find_country_by_freeze)
+      expect(ISO3166::Country).not_to respond_to(:find_country_by_translations)
+    end
+
     describe 'find_all_by' do
       context 'find by a valid Country attribute' do
         let(:method_name) { :find_all_by_currency }

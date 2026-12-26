@@ -53,9 +53,7 @@ module ISO3166
       matches = method_name.to_s.match(FIND_BY_REGEX)
       return super unless matches && matches[3]
 
-      method = matches[3]
-
-      instance_methods.include?(method.to_sym)
+      searchable_attribute?(matches[3].to_sym)
     end
 
     protected
