@@ -141,7 +141,9 @@ module ISO3166
 
     # @return [String] the “common name” of this Country in English.
     def common_name
-      ISO3166.configuration.locales = ISO3166.configuration.locales.append(:en).uniq
+      ISO3166.configuration.locales |= [:en]
+      # Loads English into the existing data if it's missing, and does almost nothing otherwise
+      ISO3166::Data.update_cache
       translation('en')
     end
 
