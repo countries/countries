@@ -11,15 +11,25 @@ module ISO3166
     attr_reader :data
 
     ISO3166::DEFAULT_COUNTRY_HASH.each_key do |method_name|
-      define_method method_name do
-        data[method_name.to_s]
-      end
+      class_eval <<~RUBY, __FILE__, __LINE__ + 1
+        # def alpha2
+        #   data['alpha2']
+        # end
+        def #{method_name}
+          data['#{method_name}']
+        end
+      RUBY
     end
 
     ISO3166::DEFAULT_COUNTRY_HASH['geo'].each_key do |method_name|
-      define_method method_name do
-        data['geo'][method_name.to_s]
-      end
+      class_eval <<~RUBY, __FILE__, __LINE__ + 1
+        # def latitude
+        #   data['geo']['latitude']
+        # end
+        def #{method_name}
+          data['geo']['#{method_name}']
+        end
+      RUBY
     end
 
     def initialize(country_data)
@@ -141,13 +151,13 @@ module ISO3166
 
     # @return [String] the “common name” of this Country in English.
     def common_name
-      ISO3166.configuration.locales = ISO3166.configuration.locales.append(:en).uniq
+      ISO3166.configuration.add_locales(:en)
       translation('en')
     end
 
     # @return [Array<String>] The list of names for this Country, in this Country's locales.
     def local_names
-      ISO3166.configuration.locales = (ISO3166.configuration.locales + languages.map(&:to_sym)).uniq
+      ISO3166.configuration.add_locales(*languages.map(&:to_sym))
       reload
 
       @local_names ||= languages.map { |language| translations[language] }

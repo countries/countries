@@ -5,6 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+* Countries can be used from non-main Ractors on Ruby 3.4 and newer. Data and configuration are kept per Ractor (`Country.new`, `Country[]`, `find_country_by_*`, `all`, translations and subdivisions work), and `ISO3166.make_ractor_shareable!` shares one frozen copy instead, after which `register`, `unregister`, `reset` and `locales=` raise `FrozenError`. Behaviour in the main Ractor is unchanged without it. `Country#timezones`, `Country#currency` and accent-insensitive name search depend on gems that are not Ractor safe, see the README
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
 * Anchor `postal_code_format` with `\z` instead of `\Z` so the generated regex no longer accepts a trailing newline (e.g. `"123456\n"` is now correctly rejected). Fixes #902
 * `ISO3166::Data.register` no longer mutates the `translations` hash passed by the caller (it was transforming the caller's keys to symbols in place)

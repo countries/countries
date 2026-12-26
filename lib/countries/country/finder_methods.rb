@@ -23,16 +23,18 @@ module ISO3166
     def find_all_by(attribute, val)
       attributes, lookup_value = parse_attributes(attribute, val)
 
+      instances = Country.instance_cache
+      parsed = parsed_values_cache
       ISO3166::Data.cache.select do |_k, value|
-        country = Country.cached_instance(value)
+        country = Country.cached_instance(value, instances)
         attributes.any? do |attr|
           attr_value = value[attr] || country.send(attr)
           if attr_value.is_a?(Array)
             attr_value.any? do |v|
-              v && lookup_value === cached(v) { parse_value(v) }
+              v && lookup_value === cached(v, parsed) { parse_value(v) }
             end
           else
-            attr_value && lookup_value === cached(attr_value) { parse_value(attr_value) }
+            attr_value && lookup_value === cached(attr_value, parsed) { parse_value(attr_value) }
           end
         end
       end
@@ -89,7 +91,15 @@ module ISO3166
     end
 
     def searchable_attributes
-      @_searchable_attributes ||= (instance_methods - UNSEARCHABLE_METHODS + %i[any_name]).freeze
+      return @_searchable_attributes ||= compute_searchable_attributes if ISO3166.main_ractor?
+
+      ISO3166.class_local(self).searchable_attributes ||= compute_searchable_attributes
+    end
+
+    private
+
+    def compute_searchable_attributes
+      (instance_methods - UNSEARCHABLE_METHODS + %i[any_name]).freeze
     end
   end
 end

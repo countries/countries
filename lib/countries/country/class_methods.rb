@@ -26,14 +26,21 @@ module ISO3166
       super if codes.include?(country_code)
     end
 
-    def cached_instance(country_data)
-      @_country_instance_cache ||= {}
+    def cached_instance(country_data, cache = instance_cache)
       alpha2 = country_data['alpha2']
-      @_country_instance_cache[alpha2] ||= new(country_data)
+      cache[alpha2] ||= new(country_data)
+    end
+
+    def instance_cache
+      ISO3166.main_ractor? ? (@_country_instance_cache ||= {}) : ISO3166.class_local(self).instance_cache
     end
 
     def reset_country_cache
-      @_country_instance_cache = {}
+      if ISO3166.main_ractor?
+        @_country_instance_cache = {}
+      else
+        ISO3166.class_local(self).instance_cache = {}
+      end
     end
 
     # :reek:UtilityFunction
@@ -119,11 +126,14 @@ module ISO3166
     # file or our own code, caching user-generated data could be dangerous
     # since the cache would continually grow.
     # :reek:DuplicateMethodCall
-    def cached(value)
-      @_parsed_values_cache ||= {}
-      return @_parsed_values_cache[value] if @_parsed_values_cache[value]
+    def cached(value, cache = parsed_values_cache)
+      return cache[value] if cache[value]
 
-      @_parsed_values_cache[value] = yield
+      cache[value] = yield
+    end
+
+    def parsed_values_cache
+      ISO3166.main_ractor? ? (@_parsed_values_cache ||= {}) : ISO3166.class_local(self).parsed_values
     end
 
     private

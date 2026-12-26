@@ -5,13 +5,11 @@ module ISO3166
   class Data
     extend SubdivisionMethods
     extend LocalesMethods
+    extend SnapshotMethods
+    extend RegistrationMethods
 
-    @cache_dir = [File.dirname(__FILE__), 'cache']
-    @cache = {}
-    @loaded_country_codes = []
-    @registered_data = {}
-    @mutex = Mutex.new
-    @subdivisions = {}
+    @main_state = SnapshotMethods::State.build(nil)
+    CACHE_DIR = ISO3166.shareable([File.dirname(__FILE__), 'cache'])
 
     def initialize(alpha2)
       alpha2 = alpha2.to_s if alpha2.is_a?(Symbol)
@@ -29,18 +27,17 @@ module ISO3166
       # If you are overriding an existing country, this does not perform a deep merge so you will need to __bring in all data you wish to be available__.
       # Overriding an existing country will also remove it from the internal management of translations.
       def register(data)
-        alpha2 = data[:alpha2].upcase
-        @registered_data[alpha2] = deep_stringify_keys(data.except('translations', :translations))
-        translations = (data['translations'] || data[:translations] || {}).transform_keys(&:to_sym)
-        @registered_data[alpha2]['translations'] = Translations.new.merge(translations)
-        @cache = cache.merge(@registered_data)
+        state = writable_state('register')
+        state.registered_data[data[:alpha2].upcase] = registered_entry(data)
+        state.cache = cache.merge(state.registered_data)
       end
 
       # Removes a country from the loaded data
       def unregister(alpha2)
         alpha2 = alpha2.to_s.upcase
-        @cache.delete(alpha2)
-        @registered_data.delete(alpha2)
+        state = writable_state('unregister')
+        state.cache.delete(alpha2)
+        state.registered_data.delete(alpha2)
       end
 
       def cache
@@ -49,79 +46,75 @@ module ISO3166
 
       # Resets the loaded data and cache
       def reset
+        state = writable_state('reset')
         synchronized do
-          @cache = {}
-          @subdivisions = {}
-          @registered_data = {}
+          state.cache = {}
+          state.subdivisions = {}
+          state.registered_data = {}
           ISO3166.configuration.loaded_locales = []
           ISO3166::Country.reset_country_cache
         end
       end
 
       def codes
-        load_data!
-        cached_codes
+        load_data!(st).keys
       end
 
       def update_cache
-        load_data!
-        sync_translations!
-        @cache
+        state = st
+        load_data!(state)
+        sync_translations!(state.config)
+        state.cache
       end
 
       def loaded_codes
-        load_data!
-        @loaded_country_codes
+        load_data!(st)
+        st.loaded_country_codes
       end
 
       def datafile_path(file_array)
-        File.join(*(@cache_dir + file_array))
+        File.join(*(CACHE_DIR + file_array))
       end
 
       private
 
-      def load_data!
-        return @cache unless load_required?
+      def load_data!(state)
+        return state.cache unless load_required?(state)
 
-        synchronized do
-          @cache = load_cache %w[countries.json]
-          @loaded_country_codes = @cache.keys
-          @cache = @cache.merge(@registered_data)
-          @cache
+        state.mutex.synchronize do
+          state.cache = load_cache %w[countries.json]
+          state.loaded_country_codes = state.cache.keys
+          state.cache = state.cache.merge(state.registered_data)
         end
       end
 
-      def sync_translations!
-        return unless cache_flush_required?
+      def sync_translations!(config)
+        return unless cache_flush_required?(config)
 
-        locales_to_remove.each do |locale|
+        locales_to_remove(config).each do |locale|
           unload_translations(locale)
         end
 
-        locales_to_load.each do |locale|
+        locales_to_load(config).each do |locale|
           load_translations(locale)
         end
       end
 
       def synchronized(&)
-        @mutex.synchronize(&)
+        st.mutex.synchronize(&)
       end
 
-      def load_required?
-        synchronized { @cache.empty? }
-      end
-
-      def cached_codes
-        @cache.keys
+      def load_required?(state)
+        state.mutex.synchronize { state.cache.empty? }
       end
 
       # Codes that we have translations for in dataset
       def internal_codes
-        @loaded_country_codes - @registered_data.keys
+        st.loaded_country_codes - st.registered_data.keys
       end
 
-      def cache_flush_required?
-        !locales_to_load.empty? || !locales_to_remove.empty?
+      def cache_flush_required?(config)
+        !locales_to_load(config).empty? || !locales_to_remove(config).empty?
       end
 
       def load_translations(locale)
@@ -135,9 +128,10 @@ module ISO3166
       end
 
       def load_alpha2_translation_for_locale(alpha2, locale, locale_names)
-        @cache[alpha2]['translations'] ||= Translations.new
-        @cache[alpha2]['translations'][locale] = locale_names[alpha2].freeze
-        @cache[alpha2]['translated_names'] = @cache[alpha2]['translations'].values.freeze
+        country = st.cache[alpha2]
+        country['translations'] ||= Translations.new
+        country['translations'][locale] = locale_names[alpha2].freeze
+        country['translated_names'] = country['translations'].values.freeze
       end
 
       def unload_translations(locale)
@@ -150,20 +144,14 @@ module ISO3166
       end
 
       def unload_alpha2_translation_for_locale(alpha2, locale)
-        @cache[alpha2]['translations'].delete(locale)
-        @cache[alpha2]['translated_names'] = @cache[alpha2]['translations'].values.freeze
+        country = st.cache[alpha2]
+        country['translations'].delete(locale)
+        country['translated_names'] = country['translations'].values.freeze
       end
 
       def load_cache(file_array)
         file_path = datafile_path(file_array)
         File.exist?(file_path) ? JSON.parse(File.binread(file_path)) : {}
-      end
-
-      def deep_stringify_keys(data)
-        data.transform_keys!(&:to_s)
-        data.transform_values! { |value| value.is_a?(Hash) ? deep_stringify_keys(value) : value }
-
-        data
       end
 
       def subdivision_file_path(alpha2)
