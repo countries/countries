@@ -371,6 +371,34 @@ describe ISO3166::Country do
     end
   end
 
+  describe 'Algerian provinces' do
+    let(:algeria) { ISO3166::Country['DZ'] }
+
+    it 'includes the 58 provinces' do
+      expect(algeria.subdivisions_of_types(%w[province]).size).to eq(58)
+    end
+
+    it 'includes the ten provinces created in 2019' do
+      {
+        '49' => 'Timimoun',
+        '50' => 'Bordj Badji Mokhtar',
+        '51' => 'Ouled Djellal',
+        '52' => 'Béni Abbès',
+        '53' => 'In Salah',
+        '54' => 'In Guezzam',
+        '55' => 'Touggourt',
+        '56' => 'Djanet',
+        '57' => 'El Meghaier',
+        '58' => 'El Meniaa'
+      }.each do |code, name|
+        subdivision = algeria.subdivisions[code]
+        expect(subdivision.name).to eq(name)
+        expect(subdivision.type).to eq('province')
+        expect(algeria.find_subdivision_by_name(name).code).to eq(code)
+      end
+    end
+  end
+
   describe 'humanized_subdivision_types' do
     it 'should return an array of humanized subdivision types' do
       expect(country.humanized_subdivision_types).to contain_exactly('District', 'State', 'Outlying area')
