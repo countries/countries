@@ -134,7 +134,7 @@ c.states # => {"CO" => {"name" => "Colorado", "names" => "Colorado"}, ... }
 c.subdivision_names_with_codes('es') #=> [ ..., ["Nuevo Hampshire", "NH"], ["Nueva Jersey", "NJ"], ... ]
 
 # Subdivision code with translations for all loaded locales
-c.subdivisions['NY'].code_with_translations #=> {"NY"=>{"en"=>"New York"}, ...}
+c.subdivisions['NY'].code_with_translations #=> {"NY"=>{:en=>"New York"}, ...}
 ```
 
 `#find_subdivision_by_name` Find a country's state using its code or name in any translation
