@@ -7,7 +7,6 @@ module ISO3166
       locales = ISO3166.configuration.locales.map(&:to_s)
       data.each_value do |subdivision|
         subdivision['translations'] = subdivision['translations'].slice(*locales)
-                                                                 .transform_keys(&:to_sym)
       end
 
       data
@@ -26,7 +25,8 @@ module ISO3166
     # :reek:UtilityFunction
     def create_subdivisions(subdivision_data)
       subdivision_data.transform_values do |subdivision|
-        Subdivision.new(subdivision)
+        translations = (subdivision['translations'] || {}).transform_keys(&:to_sym)
+        Subdivision.new(subdivision.merge('translations' => translations))
       end
     end
   end
