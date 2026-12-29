@@ -373,6 +373,13 @@ describe ISO3166::Data do
       expect(translations.keys).to eq(%w[en de])
     end
 
+    it 'does not mutate the nested hashes passed by the caller' do
+      subdivisions = { LOL1: { name: 'Happy sub1', geo: { latitude: 1.5 } } }
+      ISO3166::Data.register(alpha2: 'LOL', iso_short_name: 'Happy Country', subdivisions: subdivisions)
+      expect(subdivisions).to eq(LOL1: { name: 'Happy sub1', geo: { latitude: 1.5 } })
+      expect(subject.subdivisions['LOL1'].geo).to eq('latitude' => 1.5)
+    end
+
     it 'can be undone' do
       ISO3166::Data.unregister('lol')
       data = ISO3166::Data.new('LOL').call
