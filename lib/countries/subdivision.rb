@@ -6,14 +6,19 @@ module ISO3166
                   :code,
                   :unofficial_names,
                   :geo,
-                  :translations,
                   :comments,
                   :type
+    attr_reader :translations
 
     def initialize(attrs)
+      @translations = {}
       attrs.each_pair do |key, value|
         send "#{key}=", value
       end
+    end
+
+    def translations=(translations)
+      @translations = translations.to_h.transform_keys(&:to_sym)
     end
 
     def [](attr_name)

@@ -287,7 +287,7 @@ describe ISO3166::Data do
         alpha2: 'TW',
         iso_short_name: 'NEW Taiwan',
         subdivisions: {
-          CHA: { name: 'New Changhua' },
+          CHA: { name: 'New Changhua', translations: { es: 'Nuevo Changhua' } },
           CYI: { name: 'New Municipality' }
         },
         translations: {
@@ -308,6 +308,11 @@ describe ISO3166::Data do
                                          de: 'NEW Taiwan')
       expect(subject.subdivisions.keys).to eq(%w[CHA CYI])
       expect(subject.subdivisions.values.map(&:name)).to eq(['New Changhua', 'New Municipality'])
+    end
+
+    it 'uses the subdivision translations' do
+      expect(subject.subdivision_names(:es)).to eq(['Nuevo Changhua', 'New Municipality'])
+      expect(subject.subdivision_names('es')).to eq(['Nuevo Changhua', 'New Municipality'])
     end
 
     after do

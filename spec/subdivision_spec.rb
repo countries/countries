@@ -20,6 +20,18 @@ describe ISO3166::Subdivision do
     end
   end
 
+  describe 'translations=' do
+    it 'converts the locales to symbols' do
+      subdivision = ISO3166::Subdivision.new(name: 'Alexandria', translations: { 'es' => 'Alejandría' })
+      expect(subdivision.translations).to eq({ es: 'Alejandría' })
+    end
+
+    it 'uses an empty hash if there are none' do
+      expect(ISO3166::Subdivision.new(name: 'Alexandria').translations).to eq({})
+      expect(ISO3166::Subdivision.new(name: 'Alexandria', translations: nil).translations).to eq({})
+    end
+  end
+
   describe 'state codes' do
     it 'should all be strings' do
       countries.each do |country|
