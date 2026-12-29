@@ -33,6 +33,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Add `Country#find_subdivision_by_any_name`, the subdivision counterpart of `find_country_by_any_name`. It returns what `find_subdivision_by_name` finds. When that finds nothing, it compares names and translations ignoring case and accents, and then `unofficial_names`, so it finds KR-42 by its former names.
 * `find_subdivision_by_any_name` and the country `any_name` finders, such as `find_country_by_any_name`, ignore punctuation when they find nothing without it, so `Côte d’Ivoire` with a curly apostrophe, `Timor Leste`, and `terre neuve` find CI, TL, and CA-NL. A lookup that finds a country or subdivision without ignoring punctuation keeps its answer.
 * Cache `ISO3166::Country.translations` per locale in `ISO3166::Data`, so the locale file is read and parsed once instead of on every call (also speeds up `all_translated`). The cache is shared by `Country` subclasses and cleared by `Data.reset`; the names of registered countries are not cached, so they are read on every call as before. Each call still returns its own hash, but the names in it are now frozen: use `+name` or `name.dup` before changing one in place (#969)
+* Fix the bounding boxes of 95 Italian provinces, metropolitan cities and similar subdivisions, most of which covered only the main city, and remove the one of Cagliari (`IT-CA`), which had no reliable replacement (#991)
 
 ## [8.1.0](https://github.com/countries/countries/releases/tag/v8.1.0') (2026/01/02 09:14 +00:00)
 
