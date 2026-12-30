@@ -1816,6 +1816,12 @@ describe ISO3166::Country do
     it 'has an emoji flag' do
       expect(country.emoji_flag).to eq '🇺🇸'
     end
+
+    it 'ignores the case and characters without a regional indicator' do
+      flags = %W[us Us U1 \u212Ae].map { |code| ISO3166::Country.new({ 'alpha2' => code }).emoji_flag }
+
+      expect(flags).to eq %w[🇺🇸 🇺🇸 🇺 🇰🇪]
+    end
   end
 
   describe '#un_locode' do
