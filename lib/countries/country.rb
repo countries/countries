@@ -12,13 +12,13 @@ module ISO3166
 
     ISO3166::DEFAULT_COUNTRY_HASH.each_key do |method_name|
       define_method method_name do
-        data[method_name.to_s]
+        data[method_name]
       end
     end
 
     ISO3166::DEFAULT_COUNTRY_HASH['geo'].each_key do |method_name|
       define_method method_name do
-        data['geo'][method_name.to_s]
+        data['geo'][method_name]
       end
     end
 
