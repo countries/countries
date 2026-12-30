@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Change the English translation of Türkiye (TR) from `Türkiye` to `Turkey`, which also changes its `common_name`. `find_country_by_common_name('Türkiye')` now returns `nil`; `find_country_by_any_name` finds the country by either name. The ISO names are still `Türkiye` and `The Republic of Türkiye` (#920)
 * Change the nationality of the Åland Islands (AX) from `Swedish` to `Finnish` (#944)
 * Update phone number lengths: Benin (BJ) (#971), DR Congo (CD), Côte d'Ivoire (CI), Mauritania (MR) and Malawi (MW) (#952), Somalia (SO) (#954), and South Korea (KR), which now also allows 10-digit numbers and 1-digit area codes (#976)
+* Update dialling prefixes: `international_prefix` of AZ, GE, GL, GY, ME, MH, PG, PW, PY, RS, SS, TD, TL, UA, WF, WS and ZA, and `national_prefix` of AM, AZ, BN, BR, BZ, CD, CI, CK, DZ, GE, GH, IQ, IS, LT, LV, ML, MM, MO, MR, MT, MZ, NE, NR, ST and UA
 * Add `La Réunion` to the unofficial names of Réunion (RE) (#950)
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
 * Update VAT rates: Nigeria (NG) standard 7.5% and Israel (IL) standard 18%; Austria (AT) reduced 10% and 13%, super reduced 4.9%, parking 13%; Cyprus (CY) super reduced 3%; Finland (FI) reduced 10% and 13.5%; Italy (IT) and Latvia (LV) additional reduced 5%; Lithuania (LT) reduced 5% and 12%; Luxembourg (LU) parking 14%; Malta (MT) parking 12%; Slovenia (SI) additional reduced 5%; Ukraine (UA) additional reduced 14%
