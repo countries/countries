@@ -451,5 +451,72 @@ describe ISO3166::Data do
         expect(names.size).to eq(names.uniq.size)
       end
     end
+
+    context 'cache files' do
+      let(:repo_root) { File.expand_path('..', __dir__) }
+
+      it 'matches the country YAML files in lib/countries/cache/countries.json' do
+        country_files = Dir[File.join(repo_root, 'lib/countries/data/countries/*.yaml')]
+        expect(country_files).not_to be_empty
+
+        expected = country_files.sort_by { |path| File.basename(path, '.yaml') }.to_h do |path|
+          alpha2 = File.basename(path, '.yaml')
+          [alpha2, YAML.load_file(path)[alpha2]]
+        end
+        expected = JSON.parse(expected.to_json)
+
+        cache_path = File.join(repo_root, 'lib/countries/cache/countries.json')
+        expect(File.exist?(cache_path)).to be(true),
+                                           "Missing lib/countries/cache/countries.json. Run 'bundle exec rake update_cache'."
+
+        cached = JSON.parse(File.read(cache_path, encoding: 'UTF-8'))
+        missing = expected.keys - cached.keys
+        extra = cached.keys - expected.keys
+        expect(missing).to be_empty,
+                           "lib/countries/cache/countries.json is missing countries: #{missing.join(', ')}. " \
+                           "Run 'bundle exec rake update_cache'."
+        expect(extra).to be_empty,
+                         "lib/countries/cache/countries.json has extra countries: #{extra.join(', ')}. " \
+                         "Run 'bundle exec rake update_cache'."
+        expect(cached.keys).to eq(expected.keys),
+                               'lib/countries/cache/countries.json keys are out of order. ' \
+                               "Run 'bundle exec rake update_cache'."
+
+        stale = expected.each_key.reject { |alpha2| cached[alpha2] == expected[alpha2] }
+        expect(stale).to be_empty,
+                         "lib/countries/cache/countries.json is out of date for: #{stale.join(', ')}. " \
+                         "Run 'bundle exec rake update_cache'."
+      end
+
+      it 'matches the translation YAML files in lib/countries/cache/locales/*.json' do
+        yaml_files = Dir[File.join(repo_root, 'lib/countries/data/translations/countries-*.yaml')]
+        expect(yaml_files).not_to be_empty
+
+        expected_files = yaml_files.to_h do |path|
+          locale = File.basename(path, '.yaml').delete_prefix('countries-').downcase.tr('_', '-')
+          ["lib/countries/cache/locales/#{locale}.json", path]
+        end
+
+        actual_files = Dir[File.join(repo_root, 'lib/countries/cache/locales/*.json')]
+                       .map { |path| path.delete_prefix("#{repo_root}/") }
+                       .sort
+        expected_paths = expected_files.keys.sort
+        missing = expected_paths - actual_files
+        extra = actual_files - expected_paths
+        expect(missing).to be_empty,
+                           "Missing locale cache files: #{missing.join(', ')}. Run 'bundle exec rake update_cache'."
+        expect(extra).to be_empty,
+                         "Extra locale cache files: #{extra.join(', ')}. " \
+                         'Remove stale files from lib/countries/cache/locales/.'
+
+        stale = expected_files.each_with_object([]) do |(relative_cache_path, yaml_path), mismatched|
+          expected = JSON.parse(YAML.load_file(yaml_path).to_json)
+          cached = JSON.parse(File.read(File.join(repo_root, relative_cache_path), encoding: 'UTF-8'))
+          mismatched << relative_cache_path unless cached == expected
+        end
+        expect(stale).to be_empty,
+                         "Out-of-date locale cache files: #{stale.join(', ')}. Run 'bundle exec rake update_cache'."
+      end
+    end
   end
 end
