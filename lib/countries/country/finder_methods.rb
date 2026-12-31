@@ -61,19 +61,22 @@ module ISO3166
 
     # :reek:NestedIterators
     # :reek:FeatureEnvy
-    def select_by_value(attributes)
+    def select_by_value(attributes, &)
       ISO3166::Data.cache.select do |_k, value|
         attributes.any? do |attr|
-          attr_value = value[attr] || new(value).send(attr)
-          if attr_value.is_a?(Array)
-            attr_value.any? do |v|
-              v && yield(v)
-            end
-          else
-            attr_value && yield(attr_value)
-          end
+          attr_value = value[attr]
+          attr_value = new(value).send(attr) if attr_value.nil?
+          match_attribute_value?(attr_value, &)
         end
       end
+    end
+
+    # :reek:UtilityFunction
+    def match_attribute_value?(attr_value)
+      return false if attr_value.nil?
+      return yield(attr_value) unless attr_value.is_a?(Array)
+
+      attr_value.any? { |item| !item.nil? && yield(item) }
     end
 
     # Caches the way `cached` does, so pass it a value from the data, never a search term.
