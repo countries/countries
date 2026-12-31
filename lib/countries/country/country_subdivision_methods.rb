@@ -21,8 +21,9 @@ module ISO3166
     end
 
     def subdivision_for_string?(subdivision_str)
-      subdivisions.transform_values(&:translations)
-                  .any? { |key, value| subdivision_str == key || value.values.include?(subdivision_str) }
+      return false if subdivision_str.nil?
+
+      subdivisions.any? { |key, value| subdivision_str == key || value.match?(subdivision_str) }
     end
 
     #  +true+ if this Country has any Subdivisions.

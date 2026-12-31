@@ -2056,12 +2056,81 @@ describe ISO3166::Country do
     end
   end
 
+  describe 'subdivision_for_string?' do
+    let(:uae) { ISO3166::Country.new('AE') }
+
+    it 'returns true for a subdivision code' do
+      expect(uae.subdivision_for_string?('DU')).to be true
+    end
+
+    it 'returns true for a subdivision name even when it differs from loaded translations' do
+      expect(uae.subdivision_for_string?('Dubayy')).to be true
+    end
+
+    it 'returns true for a translated subdivision name' do
+      expect(uae.subdivision_for_string?('Dubai')).to be true
+    end
+
+    it 'returns false when no subdivision matches' do
+      expect(uae.subdivision_for_string?('Nonexistent')).to be false
+    end
+
+    context 'when a subdivision has no translations' do
+      let(:testland) { ISO3166::Country.new('XX') }
+
+      before do
+        ISO3166::Data.register(
+          alpha2: 'XX',
+          iso_short_name: 'Testland',
+          subdivisions: {
+            'AA' => { code: 'AA', name: 'Untranslated', type: 'region', translations: {} }
+          }
+        )
+      end
+
+      after do
+        ISO3166::Data.unregister('XX')
+      end
+
+      it 'returns true for the subdivision name' do
+        expect(testland.subdivision_for_string?('Untranslated')).to be true
+      end
+    end
+
+    context 'when a subdivision has no name' do
+      let(:testland) { ISO3166::Country.new('XX') }
+
+      before do
+        ISO3166::Data.register(
+          alpha2: 'XX',
+          iso_short_name: 'Testland',
+          subdivisions: {
+            'AA' => { code: 'AA', type: 'region', translations: {} }
+          }
+        )
+      end
+
+      after do
+        ISO3166::Data.unregister('XX')
+      end
+
+      it 'returns false for nil' do
+        expect(testland.subdivision_for_string?(nil)).to be false
+        expect(ISO3166::Country.collect_likely_countries_by_subdivision_name(nil, :alpha2)).to eq []
+      end
+    end
+  end
+
   describe 'collect_likely_countries_by_subdivision_name' do
     let(:costa_rica) { ISO3166::Country.new('CR') }
     let(:uruguay) { ISO3166::Country.new('UY') }
 
     it 'defaults to returning the countries' do
       expect(ISO3166::Country.collect_likely_countries_by_subdivision_name('San José')).to eq [costa_rica, uruguay]
+    end
+
+    it 'matches countries by subdivision name when it differs from loaded translations' do
+      expect(ISO3166::Country.collect_likely_countries_by_subdivision_name('Dubayy', :alpha2)).to eq ['AE']
     end
 
     it 'allows applying a method to the result set' do
