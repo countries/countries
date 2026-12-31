@@ -14,6 +14,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Update phone number lengths: Benin (BJ) (#971), DR Congo (CD), Côte d'Ivoire (CI), Mauritania (MR) and Malawi (MW) (#952), Somalia (SO) (#954), and South Korea (KR), which now also allows 10-digit numbers and 1-digit area codes (#976)
 * Add `La Réunion` to the unofficial names of Réunion (RE) (#950)
 * Add Norway reduced VAT rates 12% and 15% (`vat_rates.reduced` was empty)
+* Add VAT rates for Bahrain (BH), standard 10%, and Oman (OM), standard 5%
 * Update VAT rates: Nigeria (NG) standard 7.5% and Israel (IL) standard 18%; Austria (AT) reduced 10% and 13%, super reduced 4.9%, parking 13%; Cyprus (CY) super reduced 3%; Finland (FI) reduced 10% and 13.5%; Italy (IT) and Latvia (LV) additional reduced 5%; Lithuania (LT) reduced 5% and 12%; Luxembourg (LU) parking 14%; Malta (MT) parking 12%; Slovenia (SI) additional reduced 5%; Ukraine (UA) additional reduced 14%
 * Change `start_of_week` from `monday` to `sunday` in 33 countries, as in CLDR: AG, BR, BT, BW, CO, DO, ET, GT, HK, HN, ID, JP, KE, KH, KR, LA, MM, MT, MX, NI, PA, PE, PH, PK, PY, SG, SV, TH, TW, VE, WS, ZA and ZW
 * Update official languages: add Dari (`fa`) in Afghanistan, Tamazight (`zgh`) in Morocco, Māori (`mi`) in New Zealand, Palauan (`pau`) in Palau, Chinese (`zh`) in Singapore and Tetum (`tet`) in Timor-Leste; remove Armenian (`hy`) in Azerbaijan and Cyprus, French (`fr`) in Lebanon and Mauritania, and Afrikaans (`af`) in Namibia, which stay in `languages_spoken`
