@@ -1037,6 +1037,41 @@ describe ISO3166::Country do
       expect(gb_data.keys).to eq(['GB'])
     end
 
+    it 'finds countries with false data attribute values' do
+      without_postal_code = ISO3166::Country.find_all_countries_by_postal_code(false)
+      with_postal_code = ISO3166::Country.find_all_countries_by_postal_code(true)
+
+      expect(without_postal_code.map(&:alpha2)).to include('AE')
+      expect(without_postal_code.map(&:alpha2)).not_to include('US')
+      expect(without_postal_code.size + with_postal_code.size).to eq(ISO3166::Country.all.size)
+      expect(ISO3166::Country.find_all_countries_by_postal_code(nil)).to be_empty
+    end
+
+    it 'finds countries with false method attribute values' do
+      not_in_eu = ISO3166::Country.find_all_countries_by_in_eu?(false)
+      in_eu = ISO3166::Country.find_all_countries_by_in_eu?(true)
+      not_in_un = ISO3166::Country.find_all_countries_by_in_un?(false)
+      in_un = ISO3166::Country.find_all_countries_by_in_un?(true)
+
+      expect(not_in_eu.map(&:alpha2)).to include('US')
+      expect(not_in_eu.map(&:alpha2)).not_to include('FR')
+      expect(not_in_eu.size + in_eu.size).to eq(ISO3166::Country.all.size)
+
+      expect(not_in_un.map(&:alpha2)).to include('TW')
+      expect(not_in_un.map(&:alpha2)).not_to include('US')
+      expect(not_in_un.size + in_un.size).to eq(ISO3166::Country.all.size)
+    end
+
+    it 'matches false elements in array attributes while skipping nil elements' do
+      ISO3166::Country.define_method(:custom_flags) { alpha2 == 'US' ? [nil, false] : [nil] }
+
+      expect(ISO3166::Country.find_all_by(:custom_flags, false).keys).to eq(['US'])
+      expect(ISO3166::Country.find_all_by(:custom_flags, nil)).to be_empty
+      expect(ISO3166::Country.find_all_by(:custom_flags, '')).to be_empty
+    ensure
+      ISO3166::Country.remove_method(:custom_flags)
+    end
+
     it 'performs reasonably' do
       start = Time.now
       250.times do
