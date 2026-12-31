@@ -157,14 +157,15 @@ RSpec.describe 'geo data integrity' do
       expect(offenders.map { |sub| sub[:code] }).to be_empty
     end
 
-    # Towns far from the provincial capital, which a box around the main city misses.
+    # Places missed by earlier bounding boxes.
     {
       'IT-BZ' => ['Brunico', 46.80, 11.94],
       'IT-MI' => ['San Colombano al Lambro', 45.18, 9.49],
       'IT-NA' => ['Anacapri', 40.55, 14.22],
-      'IT-SO' => ['Livigno', 46.54, 10.14]
+      'IT-SO' => ['Livigno', 46.54, 10.14],
+      'MT-49' => ['San Ġwann', 35.9056, 14.4761]
     }.each do |code, (town, latitude, longitude)|
-      it "reach beyond the main city (#{town} in #{code})" do
+      it "include #{town} in #{code}" do
         geo = GeoData.boxed.find { |sub| sub[:code] == code }[:geo]
 
         expect(latitude).to be_between(geo['min_latitude'], geo['max_latitude'])
