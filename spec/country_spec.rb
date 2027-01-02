@@ -468,6 +468,14 @@ describe ISO3166::Country do
       expect(subdivisions.first[0]).to eq('Alejandría')
     end
 
+    it 'accepts a mixed-case locale' do
+      ISO3166.configuration.locales = %i[es de en]
+      ISO3166::Data.reset
+
+      subdivisions = ISO3166::Country.search('EG').subdivision_names_with_codes('ES')
+      expect(subdivisions.first[0]).to eq('Alejandría')
+    end
+
     it 'returns the names without translations if the locale is nil' do
       expect(ISO3166::Country.search('EG').subdivision_names_with_codes(nil)).to eq(ISO3166::Country.search('EG').subdivision_names_with_codes(:xx))
     end
@@ -509,6 +517,14 @@ describe ISO3166::Country do
       ISO3166::Data.reset
 
       subdivisions = ISO3166::Country.search('EG').subdivision_names('es')
+      expect(subdivisions.first).to eq('Alejandría')
+    end
+
+    it 'accepts a mixed-case locale' do
+      ISO3166.configuration.locales = %i[es de en]
+      ISO3166::Data.reset
+
+      subdivisions = ISO3166::Country.search('EG').subdivision_names('ES')
       expect(subdivisions.first).to eq('Alejandría')
     end
 

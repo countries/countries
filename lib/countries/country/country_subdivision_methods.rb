@@ -65,7 +65,7 @@ module ISO3166
     # @return [Array<Array>] This Country's subdivision pairs of names and codes.
     # :reek:FeatureEnvy
     def subdivision_names_with_codes(locale = :en)
-      locale = locale.to_sym if locale.is_a?(String)
+      locale = locale.to_s.downcase.to_sym unless locale.nil?
 
       subdivisions.map { |key, value| [value.translations[locale] || value.name, key] }
     end
@@ -74,7 +74,7 @@ module ISO3166
     # @return [Array<String>] A list of subdivision names for this country.
     # :reek:FeatureEnvy
     def subdivision_names(locale = :en)
-      locale = locale.to_sym if locale.is_a?(String)
+      locale = locale.to_s.downcase.to_sym unless locale.nil?
 
       subdivisions.map { |_k, value| value.translations[locale] || value.name }
     end
